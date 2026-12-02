@@ -8,9 +8,9 @@ Cách dùng: cuối mỗi buổi làm, đánh dấu `[x]` cho việc đã xong, 
 
 | Giai đoạn | Thời gian | Nội dung chính | Trạng thái |
 |---|---|---|---|
-| 1. Nền tảng | 01 đến 07/12 | Code web chạy local, đăng nhập, tạo phiếu, đổi trạng thái | Đang làm |
+| 1. Nền tảng | 01 đến 07/12 | Code web chạy local, đăng nhập, tạo phiếu, đổi trạng thái | Đang làm (đi trước lịch) |
 | 2. Chức năng | 08 đến 14/12 | Phân quyền, tra cứu của khách, in phiếu. Mốc: bắt đầu nộp hồ sơ | Chưa bắt đầu |
-| 3. Vận hành | 15 đến 21/12 | Deploy lên VM, HTTPS, backup, thử khôi phục, Docker Compose, rate limit | Chưa bắt đầu |
+| 3. Vận hành | 15 đến 21/12 | Deploy lên VM, HTTPS, backup, thử khôi phục, Docker Compose | Chưa bắt đầu |
 | 4. Giám sát | 22 đến 28/12 | Uptime Kuma, runbook, sơ đồ, thống kê, README đầy đủ | Chưa bắt đầu |
 | 5. Dự phòng | 29 đến 30/12 | Sửa lỗi, cập nhật CV bản cuối | Chưa bắt đầu |
 
@@ -28,28 +28,28 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 - [x] Khởi tạo frontend bằng Vite + React, backend bằng `npm init`
 - [x] Dọn `node_modules` thừa ở thư mục gốc
 
-### 02/12: Docker, MySQL, khung backend
+### 02/12: Docker, MySQL, backend, đăng nhập
 
-- [x] Viết `docker-compose.yml` cho MySQL (tự nạp `schema.sql`)
-- [x] Viết `backend/src/db/pool.js` và `backend/src/server.js`
-- [x] Chạy MySQL bằng Docker, kiểm tra có 3 bảng
-- [ ] Endpoint `/api/health` trả về `{"status":"ok","db":"connected"}`
-  - Đang xử lý lỗi `caching_sha2_password` (xem mục sự cố bên dưới)
+- [x] `docker-compose.yml` cho MySQL (tự nạp `schema.sql`)
+- [x] `backend/src/db/pool.js` và `backend/src/server.js`
+- [x] `/api/health` trả về `{"status":"ok","db":"connected"}`
+- [x] Script `backend/scripts/create-owner.js` (bcrypt, nhập mật khẩu ẩn)
+- [x] `POST /api/login`, `POST /api/logout`, `GET /api/me`
+- [x] Middleware `requireAuth` và `requireRole`, rate limit đăng nhập
+- [x] Kiểm tra `/api/me` bằng curl trả về tên và vai trò
+- [x] Xóa `cookies.txt`, thêm vào `.gitignore`, commit
 
-### 03/12: Tài khoản chủ tiệm và đăng nhập (kế hoạch)
+### 02/12 (tiếp): API phiếu sửa chữa
 
-- [ ] Script tạo tài khoản chủ tiệm đầu tiên (băm mật khẩu bằng bcrypt)
-- [ ] API `POST /api/login`, `POST /api/logout`, `GET /api/me`
-- [ ] Middleware kiểm tra đăng nhập và quyền
-- [ ] Giới hạn số lần đăng nhập sai (rate limit)
+Code đã viết, chưa chạy thử với database thật.
 
-### 04/12: Phiếu sửa chữa (kế hoạch)
+- [ ] `POST /api/tickets`: tạo phiếu, mã `RT-XXXXXXXX` khó đoán, ghi lịch sử đầu tiên
+- [ ] `GET /api/tickets`: danh sách, lọc theo trạng thái, tìm kiếm, phân trang
+- [ ] `GET /api/tickets/:id`: chi tiết và lịch sử
+- [ ] `PATCH /api/tickets/:id/status`: đổi trạng thái theo quy trình, trả 409 nếu không hợp lệ
+- [ ] Chạy thử đủ 4 route bằng curl hoặc Thunder Client
 
-- [ ] API tạo phiếu, sinh mã phiếu khó đoán
-- [ ] API đổi trạng thái theo quy trình hợp lệ, ghi `ticket_history`
-- [ ] API danh sách phiếu, lọc theo trạng thái, tìm kiếm
-
-### 05/12: Giao diện React (kế hoạch)
+### 03 đến 05/12: Giao diện React (kế hoạch)
 
 - [ ] Màn hình Đăng nhập
 - [ ] Màn hình Danh sách phiếu
@@ -58,7 +58,7 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 ### 06 đến 07/12: Chốt giai đoạn 1 (kế hoạch)
 
-- [ ] Màn hình Tra cứu của khách
+- [ ] Màn hình Tra cứu của khách (API `POST /api/track`)
 - [ ] Rà lại README, cập nhật tài liệu
 - [ ] Commit và đẩy lên GitHub
 
@@ -71,6 +71,9 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 | Trạng thái phiếu lưu bằng tiếng Anh trong database | Gọn cho code, tránh lỗi dấu. Giao diện hiển thị tiếng Việt |
 | Cột `phone_last4` riêng | Trang tra cứu chỉ cần so 4 số cuối, không đọc cả số điện thoại |
 | Đăng nhập bằng JWT trong cookie HttpOnly | Đơn giản, không cần bảng phiên. Kiểm tra `is_active` mỗi request để khóa tài khoản có hiệu lực ngay |
+| Mã phiếu sinh bằng `crypto.randomInt` | Khó đoán, không dùng số tăng dần. Có ràng buộc UNIQUE và thử lại khi trùng |
+| Đổi trạng thái trong transaction, khóa dòng `FOR UPDATE` | Hai người đổi cùng lúc không đè lên nhau, luôn ghi đủ lịch sử |
+| Quy tắc chuyển trạng thái nằm trong `utils/statusFlow.js` | Một nơi duy nhất, dễ sửa và dễ kiểm thử |
 | Cấu hình đọc từ `.env`, không viết cứng | Dễ chuyển lên server, không lộ bí mật trong Git |
 | `allowPublicKeyRetrieval` bật bằng biến môi trường | Chỉ bật cho kết nối nội bộ, quyết định lại khi triển khai thật |
 
@@ -80,8 +83,21 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 - Triệu chứng: server báo cần khóa RSA công khai, `mysql2` từ chối lấy khóa qua kết nối không mã hóa.
 - Nguyên nhân: MySQL 8.4 dùng `caching_sha2_password`, `mysql2` bản mới tắt mặc định việc lấy khóa khi không có TLS.
-- Cách xử lý: thêm `allowPublicKeyRetrieval` vào `pool.js`, bật bằng biến `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` trong `.env` (chỉ cho kết nối nội bộ).
-- Bài học: không bật cờ kiểu này một cách mù quáng, phải hiểu rủi ro (kẻ nằm giữa đường truyền có thể đánh tráo khóa).
+- Cách xử lý: thêm `allowPublicKeyRetrieval` vào `pool.js`, bật bằng `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true` trong `.env` (chỉ cho kết nối nội bộ).
+- Bài học: không bật cờ kiểu này một cách mù quáng, phải hiểu rủi ro.
+
+### Cookie đăng nhập không được `curl` gửi lại
+
+- Triệu chứng: `/api/me` báo `Chua dang nhap`.
+- Nguyên nhân: `NODE_ENV=production` trong `.env` khi chạy local làm cookie có cờ `Secure`, mà `http://localhost` không có HTTPS. Ngoài ra, mở `/api/me` bằng trình duyệt cũng báo chưa đăng nhập vì cookie nằm trong `cookies.txt` của curl.
+- Cách xử lý: đặt `NODE_ENV=development` khi code, khởi động lại backend (dotenv chỉ đọc lúc khởi động), xóa `cookies.txt` rồi đăng nhập lại.
+- Bài học: khi triển khai thật phải đặt `NODE_ENV=production`, vì Express chỉ ẩn stack trace và đường dẫn file khi có giá trị này.
+
+### Lỗi 500 `Cannot access 'token' before initialization`
+
+- Nguyên nhân: dòng `console.log` debug dùng biến `token` đặt trước dòng `const token = ...`.
+- Cách xử lý: xóa dòng debug.
+- Bài học: khi thêm dòng debug, đặt sau chỗ biến được khai báo, và xóa ngay sau khi xong.
 
 ## Lệnh hay dùng
 
@@ -95,6 +111,7 @@ docker compose down -v          # tắt và XÓA dữ liệu, dùng khi sửa sc
 
 # Backend
 cd backend && npm run dev
+node scripts/create-owner.js    # tạo tài khoản chủ tiệm
 
 # Frontend
 cd frontend && npm run dev
@@ -107,9 +124,10 @@ Lưu ý: `schema.sql` chỉ tự nạp khi volume còn trống.
 - Quản lý tài khoản nhân viên (tạo, khóa, đặt lại mật khẩu)
 - Thống kê theo trạng thái và theo tuần
 - In phiếu nhận máy
-- Ghi chú nội bộ tách khỏi lịch sử công khai
-- Tách ứng dụng chạy trong Docker Compose cùng Nginx
+- Ghi chú nội bộ tách khỏi lịch sử công khai khi khách tra cứu
+- Chạy ứng dụng trong Docker Compose cùng Nginx
 - Backup, thử khôi phục, giám sát (giai đoạn 3 và 4)
+- Đổi mật khẩu thử khi triển khai thật, dùng mật khẩu mạnh
 
 ## Mẫu ghi chú cuối buổi
 

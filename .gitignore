@@ -4,3 +4,4 @@ node_modules/
 backups/
 *.sql.gz
 .DS_Store
+cookies.txt
