@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTickets } from '../hooks/useTickets.js'
 import { STATUS_LABELS } from '../constants.js'
 import { formatDateTime } from '../utils/format.js'
@@ -10,7 +11,10 @@ export default function TicketListPage() {
 
   return (
     <div>
-      <h2>Danh sách phiếu</h2>
+      <div className="page-head">
+        <h2>Danh sách phiếu</h2>
+        <Link to="/tickets/new" className="btn">+ Tạo phiếu mới</Link>
+      </div>
 
       <div className="filters">
         <input
@@ -49,7 +53,7 @@ export default function TicketListPage() {
               )}
               {data.items.map((t) => (
                 <tr key={t.id}>
-                  <td>{t.code}</td>
+                  <td><Link to={`/tickets/${t.id}`}>{t.code}</Link></td>
                   <td>{t.customer_name}</td>
                   <td>{t.device_type}</td>
                   <td>{STATUS_LABELS[t.status] || t.status}</td>

@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
-const { STATUSES, canTransition } = require('../utils/statusFlow');
+const { STATUSES, TRANSITIONS, canTransition } = require('../utils/statusFlow');
 const { generateTicketCode } = require('../utils/ticketCode');
 
 const router = express.Router();
@@ -146,7 +146,12 @@ router.get('/:id', async (req, res) => {
         ORDER BY h.changed_at, h.id`,
       [id]
     );
-    res.json({ ticket: rows[0], history });
+    // allowed_next: cac trang thai duoc phep chuyen toi, de giao dien chi hien nut hop le
+    res.json({
+      ticket: rows[0],
+      history,
+      allowed_next: TRANSITIONS[rows[0].status] || [],
+    });
   } catch (err) {
     console.error('Loi lay chi tiet phieu:', err.message);
     res.status(500).json({ error: 'Loi may chu' });

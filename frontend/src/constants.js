@@ -12,3 +12,6 @@ export const ROLE_LABELS = {
   owner: 'Chủ tiệm',
   staff: 'Nhân viên',
 }
+
+// Goi y loai thiet bi khi tao phieu (van cho phep go tu do)
+export const DEVICE_TYPES = ['Laptop', 'PC', 'Máy in', 'Màn hình', 'Khác']
