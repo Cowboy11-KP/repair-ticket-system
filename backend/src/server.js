@@ -8,6 +8,7 @@ const cookieParser = require('cookie-parser');
 const pool = require('./db/pool');
 const authRoutes = require('./routes/auth');
 const ticketRoutes = require('./routes/tickets');
+const trackRoutes = require('./routes/track');
 
 if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
   console.error('SESSION_SECRET thieu hoac qua ngan (can it nhat 32 ky tu)');
@@ -35,6 +36,8 @@ app.get('/api/health', async (req, res) => {
 
 app.use('/api', authRoutes);
 app.use('/api/tickets', ticketRoutes);
+// Cong khai, khong can dang nhap, co gioi han tan suat
+app.use('/api/track', trackRoutes);
 
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, () => {
