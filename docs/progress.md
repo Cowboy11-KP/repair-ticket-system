@@ -1,6 +1,6 @@
 # Nhật ký tiến trình: repair-ticket-system
 
-Cập nhật lần cuối: 02/12/2026
+Cập nhật lần cuối: 03/12/2026
 
 Cách dùng: cuối mỗi buổi làm, đánh dấu `[x]` cho việc đã xong, ghi thêm vào mục "Sự cố và cách xử lý" nếu gặp lỗi, rồi commit file này cùng code.
 
@@ -37,11 +37,11 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 - [x] `POST /api/login`, `POST /api/logout`, `GET /api/me`
 - [x] Middleware `requireAuth` và `requireRole`, rate limit đăng nhập
 - [x] Kiểm tra `/api/me` bằng curl trả về tên và vai trò
-- [x] Xóa `cookies.txt`, thêm vào `.gitignore`, commit
+- [ ] Xóa `cookies.txt`, thêm vào `.gitignore`, commit
 
 ### 02/12 (tiếp): API phiếu sửa chữa
 
-Code đã viết, chưa chạy thử với database thật.
+Đã chạy thử đủ 4 route với database thật.
 
 - [x] `POST /api/tickets`: tạo phiếu, mã `RT-XXXXXXXX` khó đoán, ghi lịch sử đầu tiên
 - [x] `GET /api/tickets`: danh sách, lọc theo trạng thái, tìm kiếm, phân trang
@@ -49,16 +49,20 @@ Code đã viết, chưa chạy thử với database thật.
 - [x] `PATCH /api/tickets/:id/status`: đổi trạng thái theo quy trình, trả 409 nếu không hợp lệ
 - [x] Chạy thử đủ 4 route bằng curl hoặc Thunder Client
 
-### 03 đến 05/12: Giao diện React (kế hoạch)
+### 03 đến 05/12: Giao diện React
 
-- [ ] Màn hình Đăng nhập
-- [ ] Màn hình Danh sách phiếu
-- [ ] Màn hình Tạo phiếu
-- [ ] Màn hình Chi tiết phiếu
+- [x] Khung frontend: proxy, router, AuthProvider, ProtectedRoute, Layout
+- [x] Tách lớp: `services`, `hooks`, `context`, `components`, `pages`, `utils`
+- [x] Màn hình Đăng nhập
+- [x] Màn hình Danh sách phiếu (lọc, tìm kiếm)
+- [x] Màn hình Tạo phiếu
+- [x] Màn hình Chi tiết phiếu, đổi trạng thái chỉ hiện trạng thái hợp lệ
+- [x] Backend trả thêm `allowed_next` trong `GET /api/tickets/:id`
 
 ### 06 đến 07/12: Chốt giai đoạn 1 (kế hoạch)
 
-- [ ] Màn hình Tra cứu của khách (API `POST /api/track`)
+- [ ] API `POST /api/track`: khớp mã phiếu và 4 số cuối, giới hạn 20 lần mỗi 15 phút, che tên, ẩn ghi chú nội bộ (đã viết, chưa chạy thử)
+- [ ] Màn hình Tra cứu của khách `/track` (đã viết, chưa chạy thử)
 - [ ] Rà lại README, cập nhật tài liệu
 - [ ] Commit và đẩy lên GitHub
 
@@ -74,6 +78,9 @@ Code đã viết, chưa chạy thử với database thật.
 | Mã phiếu sinh bằng `crypto.randomInt` | Khó đoán, không dùng số tăng dần. Có ràng buộc UNIQUE và thử lại khi trùng |
 | Đổi trạng thái trong transaction, khóa dòng `FOR UPDATE` | Hai người đổi cùng lúc không đè lên nhau, luôn ghi đủ lịch sử |
 | Quy tắc chuyển trạng thái nằm trong `utils/statusFlow.js` | Một nơi duy nhất, dễ sửa và dễ kiểm thử |
+| Frontend chia lớp: `services` (gọi API), `hooks` (logic có state), `context`, `components`, `pages` | Trang chỉ lo hiển thị, đổi API hay thêm màn hình không phải sửa nhiều nơi |
+| Tra cứu của khách trả cùng một thông báo khi sai mã hoặc sai 4 số cuối | Người lạ không biết được mã phiếu có tồn tại hay không |
+| Tra cứu công khai: che tên, ẩn nội dung ghi chú nội bộ nhưng vẫn hiện các bước chuyển trạng thái | Bảo vệ dữ liệu khách, vẫn cho khách thấy đủ tiến độ |
 | Cấu hình đọc từ `.env`, không viết cứng | Dễ chuyển lên server, không lộ bí mật trong Git |
 | `allowPublicKeyRetrieval` bật bằng biến môi trường | Chỉ bật cho kết nối nội bộ, quyết định lại khi triển khai thật |
 
