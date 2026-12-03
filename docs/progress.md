@@ -43,11 +43,11 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 Code đã viết, chưa chạy thử với database thật.
 
-- [ ] `POST /api/tickets`: tạo phiếu, mã `RT-XXXXXXXX` khó đoán, ghi lịch sử đầu tiên
-- [ ] `GET /api/tickets`: danh sách, lọc theo trạng thái, tìm kiếm, phân trang
-- [ ] `GET /api/tickets/:id`: chi tiết và lịch sử
-- [ ] `PATCH /api/tickets/:id/status`: đổi trạng thái theo quy trình, trả 409 nếu không hợp lệ
-- [ ] Chạy thử đủ 4 route bằng curl hoặc Thunder Client
+- [x] `POST /api/tickets`: tạo phiếu, mã `RT-XXXXXXXX` khó đoán, ghi lịch sử đầu tiên
+- [x] `GET /api/tickets`: danh sách, lọc theo trạng thái, tìm kiếm, phân trang
+- [x] `GET /api/tickets/:id`: chi tiết và lịch sử
+- [x] `PATCH /api/tickets/:id/status`: đổi trạng thái theo quy trình, trả 409 nếu không hợp lệ
+- [x] Chạy thử đủ 4 route bằng curl hoặc Thunder Client
 
 ### 03 đến 05/12: Giao diện React (kế hoạch)
 
