@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 
 export default function LoginPage() {
@@ -62,6 +62,10 @@ export default function LoginPage() {
         <button type="submit" disabled={submitting}>
           {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </button>
+
+        <p className="muted">
+          Khách hàng? <Link to="/track">Tra cứu tiến độ sửa chữa</Link>
+        </p>
       </form>
     </div>
   )

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Layout from './components/Layout.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import TrackPage from './pages/TrackPage.jsx'
 import TicketListPage from './pages/TicketListPage.jsx'
 import TicketCreatePage from './pages/TicketCreatePage.jsx'
 import TicketDetailPage from './pages/TicketDetailPage.jsx'
@@ -9,7 +10,9 @@ import TicketDetailPage from './pages/TicketDetailPage.jsx'
 export default function App() {
   return (
     <Routes>
+      {/* Trang cong khai */}
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/track" element={<TrackPage />} />
 
       {/* Cac trang can dang nhap */}
       <Route element={<ProtectedRoute />}>
