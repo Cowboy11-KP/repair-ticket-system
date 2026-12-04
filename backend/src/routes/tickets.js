@@ -3,22 +3,12 @@ const pool = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
 const { STATUSES, TRANSITIONS, canTransition } = require('../utils/statusFlow');
 const { generateTicketCode } = require('../utils/ticketCode');
+const { cleanString, parseId } = require('../utils/validate');
 
 const router = express.Router();
 
 // Moi route phieu deu yeu cau dang nhap (staff va owner)
 router.use(requireAuth);
-
-function cleanString(value, maxLen) {
-  if (typeof value !== 'string') return null;
-  const v = value.trim();
-  return v.length >= 1 && v.length <= maxLen ? v : null;
-}
-
-function parseId(raw) {
-  const n = Number(raw);
-  return Number.isInteger(n) && n > 0 ? n : null;
-}
 
 // POST /api/tickets: tao phieu moi
 router.post('/', async (req, res) => {
