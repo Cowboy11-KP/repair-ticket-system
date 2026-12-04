@@ -8,7 +8,10 @@ export default function Layout() {
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand">RepairDesk</Link>
+        <nav className="topbar-left">
+          <Link to="/" className="brand">RepairDesk</Link>
+          {user.role === 'owner' && <Link to="/users">Tài khoản</Link>}
+        </nav>
         <div className="topbar-right">
           <span>
             {user.username} ({ROLE_LABELS[user.role] || user.role})

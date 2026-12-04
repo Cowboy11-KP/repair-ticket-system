@@ -61,14 +61,14 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 ### 06 đến 07/12: Chốt giai đoạn 1 (kế hoạch)
 
-- [x] API `POST /api/track`: khớp mã phiếu và 4 số cuối, giới hạn 20 lần mỗi 15 phút, che tên, ẩn ghi chú nội bộ (đã viết, chưa chạy thử)
-- [x] Màn hình Tra cứu của khách `/track` 
-- [x] Viết README hoàn chỉnh 
-- [x] Commit, đẩy lên GitHub, đánh dấu mốc `v0.1`
+- [ ] API `POST /api/track`: khớp mã phiếu và 4 số cuối, giới hạn 20 lần mỗi 15 phút, che tên, ẩn ghi chú nội bộ (đã viết, chưa chạy thử)
+- [ ] Màn hình Tra cứu của khách `/track` (đã viết, chưa chạy thử)
+- [x] Viết README hoàn chỉnh (còn thiếu ảnh chụp màn hình, thêm vào `docs/images/`)
+- [ ] Commit, đẩy lên GitHub, đánh dấu mốc `v0.1`
 
 ### 08 đến 14/12: Giai đoạn 2, chức năng cho chủ tiệm (kế hoạch)
 
-- [ ] Quản lý tài khoản nhân viên (chỉ `owner`): tạo, khóa, đặt lại mật khẩu. Dùng `requireRole('owner')` lần đầu tiên
+- [ ] Quản lý tài khoản nhân viên (chỉ `owner`): tạo, khóa, đặt lại mật khẩu, dùng `requireRole('owner')` (API đã chạy thử với DB giả lập 23/23 đạt, giao diện và MySQL thật chưa chạy thử)
 - [ ] Thống kê: số phiếu theo trạng thái và theo tuần (chỉ `owner`)
 - [ ] In phiếu nhận máy bằng chức năng in của trình duyệt
 - [ ] Thêm ảnh chụp màn hình vào README
@@ -89,6 +89,8 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 | Frontend chia lớp: `services` (gọi API), `hooks` (logic có state), `context`, `components`, `pages` | Trang chỉ lo hiển thị, đổi API hay thêm màn hình không phải sửa nhiều nơi |
 | Tra cứu của khách trả cùng một thông báo khi sai mã hoặc sai 4 số cuối | Người lạ không biết được mã phiếu có tồn tại hay không |
 | Tra cứu công khai: che tên, ẩn nội dung ghi chú nội bộ nhưng vẫn hiện các bước chuyển trạng thái | Bảo vệ dữ liệu khách, vẫn cho khách thấy đủ tiến độ |
+| API tài khoản chỉ quản lý được `staff`, owner tạo bằng script | Chủ tiệm không thể tự khóa chính mình, giảm rủi ro mất quyền quản trị |
+| Hàm kiểm tra dùng chung nằm ở `utils/validate.js` | Tránh lặp code giữa các route, mật khẩu giới hạn 72 byte vì bcrypt chỉ dùng 72 byte đầu |
 | Cấu hình đọc từ `.env`, không viết cứng | Dễ chuyển lên server, không lộ bí mật trong Git |
 | `allowPublicKeyRetrieval` bật bằng biến môi trường | Chỉ bật cho kết nối nội bộ, quyết định lại khi triển khai thật |
 
@@ -133,6 +135,11 @@ cd frontend && npm run dev
 ```
 
 Lưu ý: `schema.sql` chỉ tự nạp khi volume còn trống.
+
+## Hạn chế đã biết (cập nhật)
+
+- Đặt lại mật khẩu chưa vô hiệu hóa token đăng nhập cũ (token là JWT, hết hạn sau 8 giờ). Khóa tài khoản thì có hiệu lực ngay vì mỗi request đều kiểm tra `is_active`.
+- Owner chưa tự đổi được mật khẩu của chính mình qua giao diện.
 
 ## Việc làm sau (backlog)
 

@@ -1,11 +1,13 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import OwnerRoute from './components/OwnerRoute.jsx'
 import Layout from './components/Layout.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import TrackPage from './pages/TrackPage.jsx'
 import TicketListPage from './pages/TicketListPage.jsx'
 import TicketCreatePage from './pages/TicketCreatePage.jsx'
 import TicketDetailPage from './pages/TicketDetailPage.jsx'
+import UsersPage from './pages/UsersPage.jsx'
 
 export default function App() {
   return (
@@ -20,6 +22,11 @@ export default function App() {
           <Route index element={<TicketListPage />} />
           <Route path="tickets/new" element={<TicketCreatePage />} />
           <Route path="tickets/:id" element={<TicketDetailPage />} />
+
+          {/* Chi chu tiem */}
+          <Route element={<OwnerRoute />}>
+            <Route path="users" element={<UsersPage />} />
+          </Route>
         </Route>
       </Route>
 
