@@ -61,10 +61,18 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 ### 06 đến 07/12: Chốt giai đoạn 1 (kế hoạch)
 
-- [ ] API `POST /api/track`: khớp mã phiếu và 4 số cuối, giới hạn 20 lần mỗi 15 phút, che tên, ẩn ghi chú nội bộ (đã viết, chưa chạy thử)
-- [ ] Màn hình Tra cứu của khách `/track` (đã viết, chưa chạy thử)
-- [ ] Rà lại README, cập nhật tài liệu
-- [ ] Commit và đẩy lên GitHub
+- [x] API `POST /api/track`: khớp mã phiếu và 4 số cuối, giới hạn 20 lần mỗi 15 phút, che tên, ẩn ghi chú nội bộ (đã viết, chưa chạy thử)
+- [x] Màn hình Tra cứu của khách `/track` 
+- [x] Viết README hoàn chỉnh 
+- [x] Commit, đẩy lên GitHub, đánh dấu mốc `v0.1`
+
+### 08 đến 14/12: Giai đoạn 2, chức năng cho chủ tiệm (kế hoạch)
+
+- [ ] Quản lý tài khoản nhân viên (chỉ `owner`): tạo, khóa, đặt lại mật khẩu. Dùng `requireRole('owner')` lần đầu tiên
+- [ ] Thống kê: số phiếu theo trạng thái và theo tuần (chỉ `owner`)
+- [ ] In phiếu nhận máy bằng chức năng in của trình duyệt
+- [ ] Thêm ảnh chụp màn hình vào README
+- [ ] Cập nhật CV: thêm mục Dự án (chỉ ghi những gì đã làm xong), bắt đầu nộp hồ sơ
 
 ## Quyết định kỹ thuật
 
