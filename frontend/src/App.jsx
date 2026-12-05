@@ -7,6 +7,7 @@ import TrackPage from './pages/TrackPage.jsx'
 import TicketListPage from './pages/TicketListPage.jsx'
 import TicketCreatePage from './pages/TicketCreatePage.jsx'
 import TicketDetailPage from './pages/TicketDetailPage.jsx'
+import TicketPrintPage from './pages/TicketPrintPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
 import StatsPage from './pages/StatsPage.jsx'
 
@@ -19,6 +20,9 @@ export default function App() {
 
       {/* Cac trang can dang nhap */}
       <Route element={<ProtectedRoute />}>
+        {/* Trang in: khong co thanh dieu huong */}
+        <Route path="tickets/:id/print" element={<TicketPrintPage />} />
+
         <Route element={<Layout />}>
           <Route index element={<TicketListPage />} />
           <Route path="tickets/new" element={<TicketCreatePage />} />

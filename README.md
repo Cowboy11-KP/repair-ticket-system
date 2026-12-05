@@ -6,7 +6,7 @@ Dự án cá nhân, được làm để thực hành xây dựng, bảo mật v�
 
 ## Trạng thái
 
-Giai đoạn 1 (chạy được ở máy cá nhân) đã hoàn thành. Các phần đang làm hoặc chưa làm được ghi rõ ở mục [Hạn chế đã biết](#hạn-chế-đã-biết).
+Giai đoạn 1 và 2 (chạy được ở máy cá nhân, đủ chức năng chính) đã hoàn thành. Các phần đang làm hoặc chưa làm được ghi rõ ở mục [Hạn chế đã biết](#hạn-chế-đã-biết).
 
 ## Tính năng
 
@@ -18,6 +18,7 @@ Giai đoạn 1 (chạy được ở máy cá nhân) đã hoàn thành. Các ph�
 - Khách tra cứu tiến độ không cần tài khoản, tên được che, không lộ số điện thoại
 - Chủ tiệm quản lý tài khoản nhân viên: tạo, khóa, mở khóa, đặt lại mật khẩu
 - Thống kê cho chủ tiệm: số phiếu theo trạng thái và theo tuần (8 tuần gần nhất, tính theo giờ Việt Nam)
+- In phiếu nhận máy bằng chức năng in của trình duyệt (khổ A5), kèm đường dẫn tra cứu cho khách
 
 ### Quy trình trạng thái
 
@@ -37,6 +38,7 @@ Phiếu có thể chuyển sang "Đã hủy" từ các trạng thái chưa hoàn
 | Cơ sở dữ liệu | MySQL 8.4 (chạy bằng Docker Compose) |
 | Giao diện | React (Vite), React Router |
 | Xác thực | bcrypt, JWT trong cookie HttpOnly |
+| Máy chủ web, đóng gói | Nginx (phục vụ giao diện, chuyển tiếp `/api`), Docker Compose |
 
 ## Cách chạy ở máy cá nhân
 
@@ -86,12 +88,35 @@ npm run dev
 
 Mở `http://localhost:5173`. Trang tra cứu của khách ở `/track`.
 
+## Chạy toàn bộ bằng Docker Compose
+
+Cách này chạy cả database, backend và giao diện (qua Nginx) trong container, gần với môi trường triển khai thật.
+
+```bash
+cp .env.example .env          # nếu chưa có, rồi sửa các giá trị
+docker compose up -d --build
+docker compose ps             # chờ các dịch vụ chuyển sang healthy
+docker compose exec backend node scripts/create-owner.js    # tạo chủ tiệm đầu tiên nếu database còn trống
+```
+
+Mở `http://localhost:8080` (đổi cổng bằng biến `WEB_PORT`).
+
+```
+Người dùng → Nginx (cổng 8080) ─┬→ file giao diện đã build
+                                └→ /api → backend (không mở cổng ra ngoài) → MySQL
+```
+
+Chỉ Nginx mở cổng ra máy chủ. Backend và MySQL chỉ nói chuyện với nhau trong mạng riêng của Docker Compose.
+
+Lưu ý: khi thử qua `http://localhost`, đặt `NODE_ENV=development` trong `.env` để cookie đăng nhập không có cờ `Secure`. Khi triển khai thật qua HTTPS thì đặt `production`.
+
 ### Biến môi trường
 
 | Biến | Ý nghĩa |
 |---|---|
 | `NODE_ENV` | `development` khi code ở máy cá nhân, `production` khi triển khai |
 | `PORT` | Cổng backend, mặc định 3000 |
+| `WEB_PORT` | Cổng Nginx mở ra máy chủ khi chạy bằng Docker Compose, mặc định 8080 |
 | `DB_HOST`, `DB_PORT` | Địa chỉ MySQL. Chạy backend ngoài Docker thì `DB_HOST=127.0.0.1` |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Thông tin kết nối của ứng dụng |
 | `DB_ROOT_PASSWORD` | Mật khẩu root MySQL, chỉ dùng trong Docker Compose |
@@ -99,6 +124,10 @@ Mở `http://localhost:5173`. Trang tra cứu của khách ở `/track`.
 | `SESSION_SECRET` | Chuỗi bí mật để ký token đăng nhập, tối thiểu 32 ký tự |
 
 Lưu ý: MySQL 8.4 dùng `caching_sha2_password`. Khi kết nối không có TLS, driver `mysql2` cần cờ `allowPublicKeyRetrieval` mới lấy được khóa RSA. Chỉ bật cờ này cho kết nối nội bộ (máy cá nhân, mạng nội bộ của Docker).
+
+### Thông tin cửa hàng trên phiếu in
+
+Tên, địa chỉ và số điện thoại in trên phiếu nằm trong `SHOP_INFO` ở `frontend/src/constants.js`. Mặc định để trống địa chỉ và số điện thoại, hãy đổi thành thông tin thật của cửa hàng khi dùng.
 
 ## API
 
@@ -152,7 +181,7 @@ repair-ticket-system/
 │       └── utils/
 ├── db/schema.sql
 ├── docs/                tài liệu, nhật ký tiến trình
-├── nginx/
+├── nginx/               Dockerfile web và cấu hình Nginx
 ├── scripts/
 ├── docker-compose.yml
 └── .env.example
@@ -167,12 +196,11 @@ repair-ticket-system/
 
 Những điều chưa có, ghi rõ để không gây hiểu nhầm:
 
-- Chưa triển khai lên máy chủ (HTTPS, Nginx, chạy bằng Docker Compose cho cả ứng dụng): thuộc giai đoạn vận hành
+- Chưa triển khai lên máy chủ thật (VM, tên miền, HTTPS): thuộc giai đoạn vận hành. Toàn bộ hệ thống đã chạy được bằng Docker Compose ở máy cá nhân
 - Chưa có backup tự động và quy trình khôi phục
 - Chưa có giám sát hay cảnh báo
 - Tài khoản chủ tiệm đầu tiên tạo bằng script, chủ tiệm chưa tự đổi được mật khẩu của chính mình qua giao diện
 - Đặt lại mật khẩu chưa vô hiệu hóa token đăng nhập cũ (token hết hạn sau 8 giờ)
-- Chưa có in phiếu
 - Chưa có kiểm thử tự động
 - Chưa thêm các header bảo mật chung (ví dụ `helmet`)
 
@@ -181,6 +209,6 @@ Những điều chưa có, ghi rõ để không gây hiểu nhầm:
 | Giai đoạn | Nội dung |
 |---|---|
 | 1 | Chạy được ở máy cá nhân: đăng nhập, phiếu, tra cứu (xong) |
-| 2 | Quản lý tài khoản, thống kê, in phiếu |
-| 3 | Triển khai, HTTPS, backup và khôi phục, Docker Compose, giới hạn tần suất ở Nginx |
+| 2 | Quản lý tài khoản, thống kê, in phiếu (xong) |
+| 3 | Triển khai, HTTPS, backup và khôi phục, giới hạn tần suất ở Nginx (Docker Compose cho toàn hệ thống: xong ở máy cá nhân) |
 | 4 | Giám sát, cảnh báo, runbook, sơ đồ kiến trúc |

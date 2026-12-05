@@ -106,3 +106,31 @@ button.secondary {
 .bar-track { height: 12px; border-radius: 6px; background: rgba(100, 116, 139, 0.2); overflow: hidden; }
 .bar-fill { height: 100%; background: var(--accent); border-radius: 6px; }
 .bar-value { text-align: right; }
+
+.head-actions { display: flex; align-items: center; gap: 12px; }
+.btn.secondary { background: transparent; color: inherit; border: 1px solid var(--border); }
+
+/* Phieu in: luon nen trang chu den, ke ca khi trinh duyet o che do toi */
+.print-page { max-width: 640px; margin: 0 auto; padding: 16px; }
+.print-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.print-sheet { background: #fff; color: #000; border: 1px solid var(--border); padding: 24px; }
+.print-sheet h1 { margin: 0; font-size: 1.2rem; text-align: center; }
+.print-sheet h2 { margin: 12px 0 4px; text-align: center; letter-spacing: 0.05em; }
+.print-center { margin: 2px 0; text-align: center; font-size: 0.9rem; }
+.print-code { margin: 8px 0 16px; text-align: center; font-size: 1.6rem; font-weight: 700; letter-spacing: 0.08em; }
+.print-fields { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; margin: 0 0 16px; }
+.print-fields dt { font-weight: 600; }
+.print-fields dd { margin: 0; }
+.print-label { margin: 0 0 4px; font-weight: 600; }
+.print-issue { border: 1px solid #000; padding: 8px; min-height: 64px; white-space: pre-wrap; margin-bottom: 16px; }
+.print-note { margin: 4px 0; font-size: 0.9rem; }
+.print-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; text-align: center; }
+.print-sign div { padding-bottom: 56px; }
+
+@page { size: A5; margin: 10mm; }
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .print-page { max-width: none; padding: 0; }
+  .print-sheet { border: 0; padding: 0; }
+}

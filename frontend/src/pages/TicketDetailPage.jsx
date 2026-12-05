@@ -109,7 +109,10 @@ export default function TicketDetailPage() {
 
       <div className="page-head">
         <h2>{ticket.code}</h2>
-        <span className="badge">{STATUS_LABELS[ticket.status] || ticket.status}</span>
+        <div className="head-actions">
+          <span className="badge">{STATUS_LABELS[ticket.status] || ticket.status}</span>
+          <Link to={`/tickets/${ticket.id}/print`} className="btn secondary">In phiếu</Link>
+        </div>
       </div>
 
       <div className="card detail-grid">
