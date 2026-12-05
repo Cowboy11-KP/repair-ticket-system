@@ -1,0 +1,2 @@
+# Script shell phai dung ky tu xuong dong LF, neu bi doi sang CRLF tren Windows thi bash bao loi
+*.sh text eol=lf
