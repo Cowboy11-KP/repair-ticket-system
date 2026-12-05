@@ -9,8 +9,8 @@ Cách dùng: cuối mỗi buổi làm, đánh dấu `[x]` cho việc đã xong, 
 | Giai đoạn | Thời gian | Nội dung chính | Trạng thái |
 |---|---|---|---|
 | 1. Nền tảng | 01 đến 07/12 | Code web chạy local, đăng nhập, tạo phiếu, đổi trạng thái | Đang làm (đi trước lịch) |
-| 2. Chức năng | 08 đến 14/12 | Phân quyền, tra cứu của khách, in phiếu. Mốc: bắt đầu nộp hồ sơ | Chưa bắt đầu |
-| 3. Vận hành | 15 đến 21/12 | Deploy lên VM, HTTPS, backup, thử khôi phục, Docker Compose | Chưa bắt đầu |
+| 2. Chức năng | 08 đến 14/12 | Phân quyền, tra cứu của khách, in phiếu. Mốc: bắt đầu nộp hồ sơ | Đang làm (đi trước lịch) |
+| 3. Vận hành | 15 đến 21/12 | Deploy lên VM, HTTPS, backup, thử khôi phục, Docker Compose | Đang làm (đi trước lịch) |
 | 4. Giám sát | 22 đến 28/12 | Uptime Kuma, runbook, sơ đồ, thống kê, README đầy đủ | Chưa bắt đầu |
 | 5. Dự phòng | 29 đến 30/12 | Sửa lỗi, cập nhật CV bản cuối | Chưa bắt đầu |
 
@@ -70,9 +70,17 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 - [x] Quản lý tài khoản nhân viên (chỉ `owner`): tạo, khóa, đặt lại mật khẩu
 - [ ] Thống kê cho `owner`: API `/api/stats` đã chạy thử với DB giả lập 15/15 đạt, màn hình `/stats` đã viết, chưa chạy thử với MySQL thật và trình duyệt
-- [ ] In phiếu nhận máy bằng chức năng in của trình duyệt
+- [ ] In phiếu nhận máy: trang `/tickets/:id/print` khổ A5, component `TicketSlip` đã kiểm tra render, chưa chạy thử trên trình duyệt và máy in
 - [ ] Thêm ảnh chụp màn hình vào README
 - [ ] Cập nhật CV: thêm mục Dự án (chỉ ghi những gì đã làm xong), bắt đầu nộp hồ sơ
+
+### 15 đến 21/12: Giai đoạn 3, vận hành (làm trước lịch)
+
+- [ ] Docker hóa: `backend/Dockerfile`, `nginx/Dockerfile` (build React rồi Nginx phục vụ và chuyển tiếp `/api`), `docker-compose.yml` chạy db, backend, web. Đã kiểm tra cấu hình Nginx bằng Nginx thật (15/15 đạt) và Vite build thành công, chưa chạy bằng Docker thật
+- [ ] Script `scripts/backup.sh` và `scripts/restore.sh`: đã kiểm thử 33/33 với MariaDB thật qua docker giả lập (backup, khôi phục thử, khôi phục live, backup lỗi, dump bị cắt, file hỏng, xóa file cũ). Chưa chạy với MySQL trong Docker thật, chưa lên cron, chưa sao chép ra nơi khác
+- [ ] Tạo VM, bảo mật SSH, ufw, fail2ban, cài Docker, chạy bằng Compose
+- [ ] Tên miền, HTTPS bằng Let's Encrypt
+- [ ] Giới hạn tần suất ở Nginx
 
 ## Quyết định kỹ thuật
 
@@ -93,6 +101,14 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 | Hàm kiểm tra dùng chung nằm ở `utils/validate.js` | Tránh lặp code giữa các route, mật khẩu giới hạn 72 byte vì bcrypt chỉ dùng 72 byte đầu |
 | Thống kê theo tuần tính theo giờ Việt Nam (UTC+7), tuần bắt đầu thứ Hai | Database lưu giờ UTC, nên phải đổi múi giờ khi gom nhóm. Logic tách riêng trong `utils/stats.js` để kiểm thử được |
 | Biểu đồ vẽ bằng CSS, không dùng thư viện | Dữ liệu ít, giảm phụ thuộc |
+| Phiếu in luôn nền trắng chữ đen, tách `TicketSlip` (chỉ hiển thị) khỏi trang | Không bị mất chữ khi trình duyệt ở chế độ tối, và kiểm thử render được. Không in ghi chú nội bộ |
+| Nginx là điểm vào duy nhất, backend và MySQL không mở cổng ra ngoài | Giảm bề mặt tấn công. Backend `trust proxy = 1` nên lấy đúng IP người dùng ở hop gần nhất, người dùng không giả được IP bằng header `X-Forwarded-For` để né giới hạn tần suất |
+| Backend chạy bằng user `node`, không phải root, `npm ci --omit=dev` | Image nhỏ gọn, ít quyền hạn nếu bị tấn công |
+| `depends_on` kèm healthcheck | Backend chỉ chạy khi database sẵn sàng, Nginx chỉ chạy khi backend khỏe |
+| Backup bằng `mysqldump` chạy trong container, mật khẩu lấy từ biến môi trường của container | Mật khẩu không xuất hiện trên dòng lệnh hay trong file ở máy chủ |
+| Kiểm tra file backup ngay sau khi tạo, ghi ra file `.partial` rồi mới đổi tên | Không bao giờ có file backup hỏng trông như hợp lệ |
+| Khôi phục mặc định chỉ thử vào database tạm, `--live` cần gõ YES và tự backup hiện trạng trước | Khôi phục nhầm là mất dữ liệu, nên mọi thao tác nguy hiểm đều có chốt chặn và đường lui |
+| File backup quyền 600, thư mục 700 | File chứa dữ liệu khách và mã băm mật khẩu |
 | Cấu hình đọc từ `.env`, không viết cứng | Dễ chuyển lên server, không lộ bí mật trong Git |
 | `allowPublicKeyRetrieval` bật bằng biến môi trường | Chỉ bật cho kết nối nội bộ, quyết định lại khi triển khai thật |
 
@@ -124,6 +140,13 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 - Nguyên nhân: MySQL lưu giờ UTC, nhưng `mysql2` mặc định đọc cột `DATETIME` như giờ địa phương của máy chạy Node. Máy ở múi giờ +7 nên mỗi giờ bị hiểu sai 7 tiếng, rồi trình duyệt đổi sang giờ VN thành ra hiện đúng giờ UTC.
 - Cách xử lý: đặt `timezone: 'Z'` trong `pool.js` (đọc theo UTC), cố định MySQL ở `--default-time-zone=+00:00` trong `docker-compose.yml`, và hiển thị bằng `timeZone: 'Asia/Ho_Chi_Minh'` ở frontend. Dữ liệu cũ vẫn đúng, không cần sửa.
 - Bài học: luôn lưu giờ UTC, chuyển sang giờ địa phương ở lớp hiển thị, và đặt múi giờ tường minh ở mọi tầng thay vì dựa vào mặc định.
+
+### Dữ liệu tiếng Việt bị lưu sai mã hóa khi nạp bằng client mặc định
+
+- Phát hiện khi kiểm thử backup: dump hiện chuỗi lỗi kiểu `Nguyá»…n` thay vì `Nguyễn`.
+- Nguyên nhân: client `mysql` dùng bộ mã hóa mặc định `latin1`, dữ liệu UTF-8 bị hiểu sai rồi lưu lại. Đọc ra bằng cùng client thì vẫn trông đúng, nên rất khó thấy nếu không nhìn nội dung dump.
+- Cách xử lý: luôn đặt `--default-character-set=utf8mb4` khi nạp hoặc đọc dữ liệu bằng client `mysql`. Script khôi phục và pool kết nối của ứng dụng đều đã đặt `utf8mb4`.
+- Bài học: kiểm tra mã hóa ở nơi dữ liệu thực sự nằm (file dump), không chỉ ở nơi hiển thị.
 
 ## Lệnh hay dùng
 
@@ -157,7 +180,8 @@ Lưu ý: `schema.sql` chỉ tự nạp khi volume còn trống.
 - In phiếu nhận máy
 - Ghi chú nội bộ tách khỏi lịch sử công khai khi khách tra cứu
 - Chạy ứng dụng trong Docker Compose cùng Nginx
-- Backup, thử khôi phục, giám sát (giai đoạn 3 và 4)
+- Sao chép bản backup ra nơi khác (nguyên tắc nhiều bản, nhiều nơi) và cảnh báo khi backup thất bại
+- Giám sát (giai đoạn 4)
 - Đổi mật khẩu thử khi triển khai thật, dùng mật khẩu mạnh
 
 ## Mẫu ghi chú cuối buổi

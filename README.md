@@ -6,7 +6,7 @@ Dự án cá nhân, được làm để thực hành xây dựng, bảo mật v�
 
 ## Trạng thái
 
-Giai đoạn 1 và 2 (chạy được ở máy cá nhân, đủ chức năng chính) đã hoàn thành. Các phần đang làm hoặc chưa làm được ghi rõ ở mục [Hạn chế đã biết](#hạn-chế-đã-biết).
+Giai đoạn 1 và 2 (chạy được ở máy cá nhân, đủ chức năng chính) đã hoàn thành. Giai đoạn 3 (vận hành) đang làm: hệ thống đã chạy được bằng Docker Compose và có script backup, khôi phục; chưa triển khai lên máy chủ thật. Các phần chưa làm được ghi rõ ở mục [Hạn chế đã biết](#hạn-chế-đã-biết).
 
 ## Tính năng
 
@@ -52,7 +52,7 @@ cd repair-ticket-system
 cp .env.example .env
 ```
 
-Mở `.env` và sửa các giá trị (xem bảng biến môi trường bên dưới). Tạo chuỗi bí mật cho `SESSION_SECRET` bằng:
+Mở `.env` và sửa các giá trị (xem bảng biến môi trường bên dưới). Khi chạy backend ngoài Docker: `NODE_ENV=development`, `DB_HOST=127.0.0.1`, `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true`. Tạo chuỗi bí mật cho `SESSION_SECRET` bằng:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
@@ -61,7 +61,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 **2. Bật cơ sở dữ liệu**
 
 ```bash
-docker compose up -d
+docker compose up -d db
 docker compose ps        # chờ trạng thái healthy
 ```
 
@@ -110,7 +110,7 @@ Chỉ Nginx mở cổng ra máy chủ. Backend và MySQL chỉ nói chuyện v�
 
 Lưu ý: khi thử qua `http://localhost`, đặt `NODE_ENV=development` trong `.env` để cookie đăng nhập không có cờ `Secure`. Khi triển khai thật qua HTTPS thì đặt `production`.
 
-### Biến môi trường
+## Biến môi trường
 
 | Biến | Ý nghĩa |
 |---|---|
@@ -123,11 +123,41 @@ Lưu ý: khi thử qua `http://localhost`, đặt `NODE_ENV=development` trong `
 | `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | `true` cho kết nối nội bộ với MySQL 8.4 (xem ghi chú bên dưới) |
 | `SESSION_SECRET` | Chuỗi bí mật để ký token đăng nhập, tối thiểu 32 ký tự |
 
+Khi chạy bằng Docker Compose, `DB_HOST`, `DB_PORT` và `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` được Compose đặt sẵn cho backend, bạn không cần sửa. Giá trị mẫu của `SESSION_SECRET` cố tình ngắn hơn 32 ký tự để backend từ chối khởi động cho đến khi bạn đổi.
+
 Lưu ý: MySQL 8.4 dùng `caching_sha2_password`. Khi kết nối không có TLS, driver `mysql2` cần cờ `allowPublicKeyRetrieval` mới lấy được khóa RSA. Chỉ bật cờ này cho kết nối nội bộ (máy cá nhân, mạng nội bộ của Docker).
 
-### Thông tin cửa hàng trên phiếu in
+## Thông tin cửa hàng trên phiếu in
 
 Tên, địa chỉ và số điện thoại in trên phiếu nằm trong `SHOP_INFO` ở `frontend/src/constants.js`. Mặc định để trống địa chỉ và số điện thoại, hãy đổi thành thông tin thật của cửa hàng khi dùng.
+
+## Backup và khôi phục
+
+Hai script trong `scripts/`, chạy trên máy chủ có Docker Compose đang chạy. Lần đầu: `chmod +x scripts/*.sh`.
+
+| Lệnh | Việc làm |
+|---|---|
+| `scripts/backup.sh` | Sao lưu database thành `backups/repairdesk-<giờ UTC>.sql.gz` |
+| `scripts/restore.sh <file>` | Khôi phục **thử** vào database tạm `restore_test`, so sánh số dòng với dữ liệu thật rồi xóa database tạm. Không đụng vào dữ liệu thật |
+| `scripts/restore.sh <file> --live` | Khôi phục **đè** lên database thật. Phải gõ `YES`, tự sao lưu hiện trạng trước (`pre-restore-*`) và dừng backend trong lúc khôi phục |
+
+Cách `backup.sh` làm việc:
+
+- Dùng `mysqldump --single-transaction` trong container, mật khẩu lấy từ biến môi trường của chính container nên không lộ trên dòng lệnh
+- Kiểm tra file ngay sau khi tạo: gzip hợp lệ, dòng cuối là "Dump completed", có đủ 3 bảng. Lỗi giữa chừng không để lại file hỏng
+- File quyền 600, thư mục quyền 700 vì chứa dữ liệu khách và mã băm mật khẩu
+- Giữ 7 ngày, đổi bằng biến `KEEP_DAYS`
+
+Lên lịch tự động bằng cron trên máy chủ (`crontab -e`), thay đường dẫn cho đúng:
+
+```
+PATH=/usr/local/bin:/usr/bin:/bin
+0 19 * * * /đường/dẫn/repair-ticket-system/scripts/backup.sh >> /đường/dẫn/repair-ticket-system/backups/backup.log 2>&1
+```
+
+Giờ của cron là giờ hệ thống của máy chủ. Máy chủ thường chạy UTC, nên `19:00` UTC là 2 giờ sáng giờ Việt Nam. Người chạy cron phải thuộc nhóm `docker`.
+
+Một bản backup chưa từng khôi phục thử thì chưa đáng tin. Hãy chạy `scripts/restore.sh <file>` định kỳ để kiểm tra.
 
 ## API
 
@@ -158,38 +188,44 @@ Tên, địa chỉ và số điện thoại in trên phiếu nằm trong `SHOP_I
 - Tra cứu của khách trả cùng một thông báo khi sai mã hay sai 4 số cuối, che tên, ẩn nội dung ghi chú nội bộ
 - Mã phiếu sinh bằng bộ sinh số ngẫu nhiên an toàn, không dùng số tăng dần
 - Không đưa bí mật vào Git: `.env` nằm trong `.gitignore`, repo chỉ có `.env.example`
+- Khi chạy bằng Docker Compose, Nginx là cửa duy nhất ra ngoài: backend và MySQL không mở cổng ra máy chủ
+- Backend chạy trong container bằng user không phải root
+- Nginx thêm các header `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`
+- File backup chỉ chủ sở hữu đọc được (quyền 600)
 
 ## Cấu trúc thư mục
 
 ```
 repair-ticket-system/
 ├── backend/
+│   ├── Dockerfile
 │   ├── scripts/create-owner.js
 │   └── src/
 │       ├── db/          kết nối MySQL
 │       ├── middleware/  kiểm tra đăng nhập, phân quyền
 │       ├── routes/      auth, tickets, track, users, stats
-│       ├── utils/       quy tắc trạng thái, sinh mã phiếu, che tên
+│       ├── utils/       quy tắc trạng thái, sinh mã phiếu, che tên, kiểm tra dữ liệu, thống kê
 │       └── server.js
 ├── frontend/
 │   └── src/
 │       ├── services/    gọi API
 │       ├── hooks/       logic có state
 │       ├── context/     trạng thái đăng nhập
-│       ├── components/  Layout, ProtectedRoute
+│       ├── components/  Layout, ProtectedRoute, OwnerRoute, TicketSlip
 │       ├── pages/       các màn hình
 │       └── utils/
 ├── db/schema.sql
 ├── docs/                tài liệu, nhật ký tiến trình
 ├── nginx/               Dockerfile web và cấu hình Nginx
-├── scripts/
+├── scripts/             backup.sh, restore.sh
 ├── docker-compose.yml
-└── .env.example
+├── .env.example
+└── .gitattributes       giữ xuống dòng LF cho script shell
 ```
 
 ## Tài liệu
 
-- Phân tích yêu cầu: chức năng, phi chức năng, mô hình dữ liệu, giai đoạn thực hiện
+- `docs/requirements.md`: phân tích yêu cầu (chức năng, phi chức năng, mô hình dữ liệu, giai đoạn thực hiện)
 - `docs/progress.md`: nhật ký tiến trình, các quyết định kỹ thuật, sự cố đã gặp và cách xử lý
 
 ## Hạn chế đã biết
@@ -197,12 +233,12 @@ repair-ticket-system/
 Những điều chưa có, ghi rõ để không gây hiểu nhầm:
 
 - Chưa triển khai lên máy chủ thật (VM, tên miền, HTTPS): thuộc giai đoạn vận hành. Toàn bộ hệ thống đã chạy được bằng Docker Compose ở máy cá nhân
-- Chưa có backup tự động và quy trình khôi phục
+- Đã có script backup và khôi phục, nhưng chưa lên lịch trên máy chủ thật và chưa sao chép bản backup ra nơi khác (backup nằm cùng máy với database thì chưa đủ an toàn)
 - Chưa có giám sát hay cảnh báo
 - Tài khoản chủ tiệm đầu tiên tạo bằng script, chủ tiệm chưa tự đổi được mật khẩu của chính mình qua giao diện
 - Đặt lại mật khẩu chưa vô hiệu hóa token đăng nhập cũ (token hết hạn sau 8 giờ)
 - Chưa có kiểm thử tự động
-- Chưa thêm các header bảo mật chung (ví dụ `helmet`)
+- Nginx mới thêm vài header bảo mật cơ bản, chưa có CSP và HSTS (HSTS cần HTTPS)
 
 ## Lộ trình
 
@@ -210,5 +246,5 @@ Những điều chưa có, ghi rõ để không gây hiểu nhầm:
 |---|---|
 | 1 | Chạy được ở máy cá nhân: đăng nhập, phiếu, tra cứu (xong) |
 | 2 | Quản lý tài khoản, thống kê, in phiếu (xong) |
-| 3 | Triển khai, HTTPS, backup và khôi phục, giới hạn tần suất ở Nginx (Docker Compose cho toàn hệ thống: xong ở máy cá nhân) |
+| 3 | Triển khai lên máy chủ, HTTPS, backup tự động và khôi phục, giới hạn tần suất ở Nginx (đã xong ở máy cá nhân: Docker Compose, script backup và khôi phục) |
 | 4 | Giám sát, cảnh báo, runbook, sơ đồ kiến trúc |
