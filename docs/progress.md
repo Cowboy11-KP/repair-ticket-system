@@ -1,6 +1,6 @@
 # Nhật ký tiến trình: repair-ticket-system
 
-Cập nhật lần cuối: 03/12/2026
+Cập nhật lần cuối: 04/12/2026
 
 Cách dùng: cuối mỗi buổi làm, đánh dấu `[x]` cho việc đã xong, ghi thêm vào mục "Sự cố và cách xử lý" nếu gặp lỗi, rồi commit file này cùng code.
 
@@ -68,8 +68,8 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 ### 08 đến 14/12: Giai đoạn 2, chức năng cho chủ tiệm (kế hoạch)
 
-- [ ] Quản lý tài khoản nhân viên (chỉ `owner`): tạo, khóa, đặt lại mật khẩu, dùng `requireRole('owner')` (API đã chạy thử với DB giả lập 23/23 đạt, giao diện và MySQL thật chưa chạy thử)
-- [ ] Thống kê: số phiếu theo trạng thái và theo tuần (chỉ `owner`)
+- [x] Quản lý tài khoản nhân viên (chỉ `owner`): tạo, khóa, đặt lại mật khẩu
+- [ ] Thống kê cho `owner`: API `/api/stats` đã chạy thử với DB giả lập 15/15 đạt, màn hình `/stats` đã viết, chưa chạy thử với MySQL thật và trình duyệt
 - [ ] In phiếu nhận máy bằng chức năng in của trình duyệt
 - [ ] Thêm ảnh chụp màn hình vào README
 - [ ] Cập nhật CV: thêm mục Dự án (chỉ ghi những gì đã làm xong), bắt đầu nộp hồ sơ
@@ -91,6 +91,8 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 | Tra cứu công khai: che tên, ẩn nội dung ghi chú nội bộ nhưng vẫn hiện các bước chuyển trạng thái | Bảo vệ dữ liệu khách, vẫn cho khách thấy đủ tiến độ |
 | API tài khoản chỉ quản lý được `staff`, owner tạo bằng script | Chủ tiệm không thể tự khóa chính mình, giảm rủi ro mất quyền quản trị |
 | Hàm kiểm tra dùng chung nằm ở `utils/validate.js` | Tránh lặp code giữa các route, mật khẩu giới hạn 72 byte vì bcrypt chỉ dùng 72 byte đầu |
+| Thống kê theo tuần tính theo giờ Việt Nam (UTC+7), tuần bắt đầu thứ Hai | Database lưu giờ UTC, nên phải đổi múi giờ khi gom nhóm. Logic tách riêng trong `utils/stats.js` để kiểm thử được |
+| Biểu đồ vẽ bằng CSS, không dùng thư viện | Dữ liệu ít, giảm phụ thuộc |
 | Cấu hình đọc từ `.env`, không viết cứng | Dễ chuyển lên server, không lộ bí mật trong Git |
 | `allowPublicKeyRetrieval` bật bằng biến môi trường | Chỉ bật cho kết nối nội bộ, quyết định lại khi triển khai thật |
 
@@ -115,6 +117,13 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 - Nguyên nhân: dòng `console.log` debug dùng biến `token` đặt trước dòng `const token = ...`.
 - Cách xử lý: xóa dòng debug.
 - Bài học: khi thêm dòng debug, đặt sau chỗ biến được khai báo, và xóa ngay sau khi xong.
+
+### Giờ hiển thị chậm hơn giờ Việt Nam 7 tiếng
+
+- Triệu chứng: phiếu tạo lúc 16:58 hiển thị 09:58.
+- Nguyên nhân: MySQL lưu giờ UTC, nhưng `mysql2` mặc định đọc cột `DATETIME` như giờ địa phương của máy chạy Node. Máy ở múi giờ +7 nên mỗi giờ bị hiểu sai 7 tiếng, rồi trình duyệt đổi sang giờ VN thành ra hiện đúng giờ UTC.
+- Cách xử lý: đặt `timezone: 'Z'` trong `pool.js` (đọc theo UTC), cố định MySQL ở `--default-time-zone=+00:00` trong `docker-compose.yml`, và hiển thị bằng `timeZone: 'Asia/Ho_Chi_Minh'` ở frontend. Dữ liệu cũ vẫn đúng, không cần sửa.
+- Bài học: luôn lưu giờ UTC, chuyển sang giờ địa phương ở lớp hiển thị, và đặt múi giờ tường minh ở mọi tầng thay vì dựa vào mặc định.
 
 ## Lệnh hay dùng
 

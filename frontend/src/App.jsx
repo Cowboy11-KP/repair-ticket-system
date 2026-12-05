@@ -8,6 +8,7 @@ import TicketListPage from './pages/TicketListPage.jsx'
 import TicketCreatePage from './pages/TicketCreatePage.jsx'
 import TicketDetailPage from './pages/TicketDetailPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
+import StatsPage from './pages/StatsPage.jsx'
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
           {/* Chi chu tiem */}
           <Route element={<OwnerRoute />}>
             <Route path="users" element={<UsersPage />} />
+            <Route path="stats" element={<StatsPage />} />
           </Route>
         </Route>
       </Route>

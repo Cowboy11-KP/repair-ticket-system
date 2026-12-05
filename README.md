@@ -16,6 +16,8 @@ Giai đoạn 1 (chạy được ở máy cá nhân) đã hoàn thành. Các ph�
 - Danh sách phiếu có lọc theo trạng thái, tìm theo mã hoặc tên khách, phân trang
 - Ghi chú nội bộ: khách không đọc được
 - Khách tra cứu tiến độ không cần tài khoản, tên được che, không lộ số điện thoại
+- Chủ tiệm quản lý tài khoản nhân viên: tạo, khóa, mở khóa, đặt lại mật khẩu
+- Thống kê cho chủ tiệm: số phiếu theo trạng thái và theo tuần (8 tuần gần nhất, tính theo giờ Việt Nam)
 
 ### Quy trình trạng thái
 
@@ -111,6 +113,10 @@ Lưu ý: MySQL 8.4 dùng `caching_sha2_password`. Khi kết nối không có TLS
 | GET | `/api/tickets/:id` | Đã đăng nhập | Chi tiết, lịch sử, các trạng thái được phép chuyển tới |
 | PATCH | `/api/tickets/:id/status` | Đã đăng nhập | Đổi trạng thái |
 | POST | `/api/track` | Công khai, giới hạn tần suất | Khách tra cứu bằng mã phiếu và 4 số cuối |
+| GET | `/api/users` | Chủ tiệm | Danh sách tài khoản |
+| POST | `/api/users` | Chủ tiệm | Tạo tài khoản nhân viên |
+| PATCH | `/api/users/:id` | Chủ tiệm | Khóa, mở khóa, đặt lại mật khẩu nhân viên |
+| GET | `/api/stats` | Chủ tiệm | Thống kê theo trạng thái và theo tuần |
 
 ## Các biện pháp bảo mật đã áp dụng
 
@@ -133,7 +139,7 @@ repair-ticket-system/
 │   └── src/
 │       ├── db/          kết nối MySQL
 │       ├── middleware/  kiểm tra đăng nhập, phân quyền
-│       ├── routes/      auth, tickets, track
+│       ├── routes/      auth, tickets, track, users, stats
 │       ├── utils/       quy tắc trạng thái, sinh mã phiếu, che tên
 │       └── server.js
 ├── frontend/
@@ -164,8 +170,9 @@ Những điều chưa có, ghi rõ để không gây hiểu nhầm:
 - Chưa triển khai lên máy chủ (HTTPS, Nginx, chạy bằng Docker Compose cho cả ứng dụng): thuộc giai đoạn vận hành
 - Chưa có backup tự động và quy trình khôi phục
 - Chưa có giám sát hay cảnh báo
-- Chưa có quản lý tài khoản nhân viên qua giao diện (hiện tạo chủ tiệm bằng script)
-- Chưa có thống kê và in phiếu
+- Tài khoản chủ tiệm đầu tiên tạo bằng script, chủ tiệm chưa tự đổi được mật khẩu của chính mình qua giao diện
+- Đặt lại mật khẩu chưa vô hiệu hóa token đăng nhập cũ (token hết hạn sau 8 giờ)
+- Chưa có in phiếu
 - Chưa có kiểm thử tự động
 - Chưa thêm các header bảo mật chung (ví dụ `helmet`)
 

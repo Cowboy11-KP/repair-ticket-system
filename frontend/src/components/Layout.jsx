@@ -10,7 +10,12 @@ export default function Layout() {
       <header className="topbar">
         <nav className="topbar-left">
           <Link to="/" className="brand">RepairDesk</Link>
-          {user.role === 'owner' && <Link to="/users">Tài khoản</Link>}
+          {user.role === 'owner' && (
+            <>
+              <Link to="/stats">Thống kê</Link>
+              <Link to="/users">Tài khoản</Link>
+            </>
+          )}
         </nav>
         <div className="topbar-right">
           <span>
