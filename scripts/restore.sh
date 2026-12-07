@@ -5,7 +5,7 @@
 #                                             khong dong vao du lieu that, roi so sanh so dong
 #   scripts/restore.sh <file.sql.gz> --live   Khoi phuc DE LEN database that (can go YES de xac nhan).
 #                                             Tu dong sao luu hien trang truoc khi de.
-set -euo pipefail
+set -Eeuo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FILE="${1:-}"
@@ -15,6 +15,10 @@ TEST_DB="restore_test"
 log() { echo "$(date -u +'%Y-%m-%d %H:%M:%S UTC') [restore] $*"; }
 die() { log "LOI: $*"; exit 1; }
 
+# Neu mot lenh that bai, noi ro lenh nao, o dong nao, thay vi thoat im lang
+on_error() { log "LOI: lenh that bai (ma thoat $1) tai dong $2: $BASH_COMMAND" >&2; }
+trap 'on_error $? $LINENO' ERR
+
 if [[ -z "$FILE" || ( "$MODE" != "test" && "$MODE" != "--live" ) ]]; then
   echo "Cach dung: scripts/restore.sh <file.sql.gz> [--live]" >&2
   exit 2
@@ -23,6 +27,25 @@ fi
 gzip -t "$FILE" 2>/dev/null || die "File khong phai gzip hop le hoac bi hong: $FILE"
 
 cd "$PROJECT_DIR"
+
+# Kiem tra truoc: lenh docker compose co chay duoc khong.
+# Khong dung 'command -v docker': tren WSL, khi chua bat tich hop Docker Desktop thi van co
+# mot file 'docker' gia chi de in huong dan, nen lenh do van bao la co.
+if ! docker compose version >/dev/null 2>&1; then
+  log "LOI: khong chay duoc 'docker compose'."
+  log "Neu dang dung WSL: mo Docker Desktop, vao Settings > Resources > WSL integration, bat cho distro cua ban, bam Apply."
+  log "Dam bao Docker Desktop dang chay, roi thu lai."
+  exit 1
+fi
+
+# Kiem tra truoc: container db co chay va dang nhap root duoc khong
+# (khong dung 'mysqladmin ping' vi lenh do van bao thanh cong khi sai mat khau)
+if ! check_out="$(docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "SELECT 1"' 2>&1)"; then
+  log "LOI: khong ket noi duoc database trong container db."
+  log "Chi tiet: $check_out"
+  log "Kiem tra: 'docker compose ps' (db phai healthy). Neu bao Access denied, DB_ROOT_PASSWORD trong .env khong khop voi luc tao volume."
+  exit 1
+fi
 
 # Chay mysql trong container db. Tham so dau: ten database (de trong neu khong chon database).
 # SQL hoac noi dung dump doc tu stdin.
