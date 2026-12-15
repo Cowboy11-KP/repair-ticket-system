@@ -1,0 +1,11 @@
+{
+  "name": "repairdesk-acceptance",
+  "private": true,
+  "scripts": {
+    "test": "node --test status-flow.test.cjs stats.test.cjs",
+    "test:e2e": "node acceptance.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

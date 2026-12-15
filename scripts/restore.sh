@@ -83,7 +83,7 @@ SQL
   echo "--- So dong trong database dang chay ---"
   echo "$live"
   if [[ "$restored" == "$live" ]]; then
-    log "KHOP: ban backup giong het du lieu hien tai. Khoi phuc thu thanh cong."
+    log "KHOP: so dong cua 3 bang trung khop. Chua so sanh noi dung tung dong."
   else
     log "KHAC: so dong khac du lieu hien tai (binh thuong neu du lieu da thay doi sau khi backup). Khoi phuc thu van chay duoc."
   fi

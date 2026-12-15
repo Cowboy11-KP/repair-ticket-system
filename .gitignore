@@ -9,3 +9,10 @@ cookies*.txt
 # Local agent skills and Playwright MCP output
 /.agents/
 /.playwright-mcp/
+
+# Generated browser reports and screenshots
+/docs/ui-check/
+/docs/repairdesk-audit/
+/docs/audit/*.png
+playwright-report/
+test-results/

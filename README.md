@@ -28,7 +28,7 @@ Giai đoạn 1 và 2 (chạy được ở máy cá nhân, đủ chức năng ch�
            Đã xong → Đã giao
 ```
 
-Phiếu có thể chuyển sang "Đã hủy" từ các trạng thái chưa hoàn tất. "Đã xong" có thể quay lại "Đang kiểm tra" nếu cần làm lại. Quy tắc nằm ở `backend/src/utils/statusFlow.js`, server là nơi duy nhất quyết định chuyển trạng thái có hợp lệ hay không.
+Ngoài các nhánh trong sơ đồ, “Chờ linh kiện” có thể chuyển thẳng sang “Đã xong”. Có thể hủy khi đã nhận, đang kiểm tra hoặc chờ linh kiện. “Đã xong” có thể quay lại “Đang kiểm tra” nếu cần làm lại. Xem [bảng đầy đủ](docs/requirements.md) và quy tắc trong `backend/src/utils/statusFlow.js`.
 
 ## Công nghệ
 
@@ -227,6 +227,11 @@ repair-ticket-system/
 
 - `docs/requirements.md`: phân tích yêu cầu (chức năng, phi chức năng, mô hình dữ liệu, giai đoạn thực hiện)
 - `docs/progress.md`: nhật ký tiến trình, các quyết định kỹ thuật, sự cố đã gặp và cách xử lý
+- [Báo cáo nghiệm thu](docs/audit/README.md) và [hướng dẫn kiểm thử, sao lưu, khôi phục](docs/runbook.md)
+
+## Kiểm thử tự động
+
+Từ thư mục gốc, chạy `npm --prefix tests test` để kiểm tra quy tắc chuyển trạng thái và mốc tuần. Sau khi cài các phụ thuộc theo [hướng dẫn](docs/runbook.md), dùng `npm --prefix tests run test:e2e` để kiểm thử Chrome, Express, MySQL và khôi phục thử trong môi trường riêng.
 
 ## Hạn chế đã biết
 
@@ -237,7 +242,7 @@ Những điều chưa có, ghi rõ để không gây hiểu nhầm:
 - Chưa có giám sát hay cảnh báo
 - Tài khoản chủ tiệm đầu tiên tạo bằng script, chủ tiệm chưa tự đổi được mật khẩu của chính mình qua giao diện
 - Đặt lại mật khẩu chưa vô hiệu hóa token đăng nhập cũ (token hết hạn sau 8 giờ)
-- Chưa có kiểm thử tự động
+- Chưa tích hợp bộ kiểm thử tự động vào CI
 - Nginx mới thêm vài header bảo mật cơ bản, chưa có CSP và HSTS (HSTS cần HTTPS)
 
 ## Lộ trình
