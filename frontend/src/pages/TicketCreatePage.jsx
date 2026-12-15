@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import BackLink from '../components/BackLink.jsx'
 import { createTicket } from '../services/ticketService.js'
 import { DEVICE_TYPES } from '../constants.js'
 
@@ -11,6 +12,7 @@ const EMPTY_FORM = {
 }
 
 export default function TicketCreatePage() {
+  const { state } = useLocation()
   const navigate = useNavigate()
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState('')
@@ -38,7 +40,7 @@ export default function TicketCreatePage() {
         device_type: form.device_type.trim(),
         issue_description: form.issue_description.trim(),
       })
-      navigate(`/tickets/${created.id}`)
+      navigate(`/tickets/${created.id}`, { state })
     } catch (err) {
       if (err.status === 400) setError('Thông tin chưa hợp lệ, vui lòng kiểm tra lại')
       else setError('Không thể tạo phiếu, vui lòng thử lại')
@@ -47,15 +49,15 @@ export default function TicketCreatePage() {
   }
 
   return (
-    <div>
-      <Link to="/">← Danh sách phiếu</Link>
-      <h2>Tạo phiếu mới</h2>
+    <div className="create">
+      <BackLink />
+      <h1>Tạo phiếu mới</h1>
 
       <form className="card form-card" onSubmit={handleSubmit}>
         <label>
           Tên khách hàng
           <input
-            value={form.customer_name}
+            name="customer_name" autoComplete="off" value={form.customer_name}
             onChange={update('customer_name')}
             maxLength={100}
             required
@@ -66,7 +68,7 @@ export default function TicketCreatePage() {
           Số điện thoại
           <input
             type="tel"
-            value={form.customer_phone}
+            name="customer_phone" autoComplete="off" value={form.customer_phone}
             onChange={update('customer_phone')}
             maxLength={20}
             required
@@ -76,8 +78,8 @@ export default function TicketCreatePage() {
         <label>
           Loại thiết bị
           <input
-            list="device-types"
-            value={form.device_type}
+            placeholder="Ví dụ: Laptop…" list="device-types"
+            name="device_type" autoComplete="off" value={form.device_type}
             onChange={update('device_type')}
             maxLength={50}
             required
@@ -92,18 +94,18 @@ export default function TicketCreatePage() {
         <label>
           Mô tả lỗi và tình trạng bên ngoài
           <textarea
-            rows={4}
-            value={form.issue_description}
+            rows={5}
+            name="issue_description" autoComplete="off" value={form.issue_description}
             onChange={update('issue_description')}
             maxLength={2000}
             required
           />
         </label>
 
-        {error && <p className="error">{error}</p>}
+        {error && <p role="alert" className="error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
-          {submitting ? 'Đang tạo...' : 'Tạo phiếu'}
+          {submitting ? 'Đang tạo…' : 'Tạo phiếu'}
         </button>
       </form>
     </div>

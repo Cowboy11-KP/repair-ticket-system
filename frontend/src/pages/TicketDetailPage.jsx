@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import BackLink from '../components/BackLink.jsx'
 import { useTicket } from '../hooks/useTicket.js'
 import { changeTicketStatus } from '../services/ticketService.js'
 import { STATUS_LABELS } from '../constants.js'
@@ -47,11 +48,11 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
 
   return (
     <form className="card form-card" onSubmit={handleSubmit}>
-      <h3>Đổi trạng thái</h3>
+      <h2>Đổi trạng thái</h2>
 
       <label>
         Trạng thái mới
-        <select value={status} onChange={(e) => setStatus(e.target.value)} required>
+        <select name="status" value={status} onChange={(e) => setStatus(e.target.value)} required>
           <option value="">Chọn trạng thái</option>
           {allowedNext.map((s) => (
             <option key={s} value={s}>{STATUS_LABELS[s] || s}</option>
@@ -62,7 +63,7 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
       <label>
         Ghi chú (không bắt buộc)
         <textarea
-          rows={3}
+          name="note" rows={3}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={1000}
@@ -71,32 +72,33 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
 
       <label className="inline">
         <input
-          type="checkbox"
+          type="checkbox" name="internal"
           checked={isInternal}
           onChange={(e) => setIsInternal(e.target.checked)}
         />
         Ghi chú nội bộ (khách không thấy)
       </label>
 
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
 
       <button type="submit" disabled={submitting || !status}>
-        {submitting ? 'Đang lưu...' : 'Cập nhật'}
+        {submitting ? 'Đang lưu…' : 'Cập nhật'}
       </button>
     </form>
   )
 }
 
 export default function TicketDetailPage() {
+  const { state } = useLocation()
   const { id } = useParams()
   const { data, loading, error, reload } = useTicket(id)
 
-  if (loading && !data) return <p className="muted">Đang tải...</p>
+  if (loading && !data) return <p className="muted">Đang tải…</p>
   if (!data) {
     return (
       <div>
-        <p className="error">{error || 'Không tải được phiếu'}</p>
-        <Link to="/">← Danh sách phiếu</Link>
+        <p role="alert" className="error">{error || 'Không tải được phiếu'}</p>
+        <BackLink />
       </div>
     )
   }
@@ -105,32 +107,34 @@ export default function TicketDetailPage() {
 
   return (
     <div>
-      <Link to="/">← Danh sách phiếu</Link>
+      <BackLink />
 
       <div className="page-head">
-        <h2>{ticket.code}</h2>
+        <h1 translate="no">{ticket.code}</h1>
         <div className="head-actions">
-          <span className="badge">{STATUS_LABELS[ticket.status] || ticket.status}</span>
-          <Link to={`/tickets/${ticket.id}/print`} className="btn secondary">In phiếu</Link>
+          <span className="state" data-status={ticket.status}>{STATUS_LABELS[ticket.status] || ticket.status}</span>
+          <Link state={state} to={`/tickets/${ticket.id}/print`} className="btn secondary">In phiếu</Link>
         </div>
       </div>
 
-      <div className="card detail-grid">
-        <div><span className="muted">Khách hàng</span><br />{ticket.customer_name}</div>
-        <div><span className="muted">Số điện thoại</span><br />{ticket.customer_phone}</div>
-        <div><span className="muted">Thiết bị</span><br />{ticket.device_type}</div>
-        <div><span className="muted">Ngày nhận</span><br />{formatDateTime(ticket.created_at)}</div>
-        <div className="full">
-          <span className="muted">Mô tả lỗi</span>
-          <br />
-          {ticket.issue_description}
+      <div className="split-detail">
+        <div className="card detail-grid">
+          <div><span className="muted">Khách hàng</span><br />{ticket.customer_name}</div>
+          <div><span className="muted">Số điện thoại</span><br />{ticket.customer_phone}</div>
+          <div><span className="muted">Thiết bị</span><br />{ticket.device_type}</div>
+          <div><span className="muted">Ngày nhận</span><br />{formatDateTime(ticket.created_at)}</div>
+          <div className="full">
+            <span className="muted">Mô tả lỗi</span>
+            <br />
+            {ticket.issue_description}
+          </div>
         </div>
+
+        <StatusForm ticketId={ticket.id} allowedNext={allowedNext} onChanged={reload} />
+
       </div>
-
-      <StatusForm ticketId={ticket.id} allowedNext={allowedNext} onChanged={reload} />
-
-      <h3>Lịch sử</h3>
-      <table>
+      <h2>Lịch sử sửa chữa</h2>
+      <table className="records" aria-label="Lịch sử phiếu">
         <thead>
           <tr>
             <th>Thời gian</th>
@@ -142,16 +146,16 @@ export default function TicketDetailPage() {
         <tbody>
           {history.map((h) => (
             <tr key={h.id}>
-              <td>{formatDateTime(h.changed_at)}</td>
-              <td>
+              <td data-label="Thời gian">{formatDateTime(h.changed_at)}</td>
+              <td data-label="Thay đổi">
                 {h.from_status ? `${STATUS_LABELS[h.from_status]} → ` : ''}
                 {STATUS_LABELS[h.to_status] || h.to_status}
               </td>
-              <td>
+              <td data-label="Ghi chú">
                 {h.note}
                 {h.is_internal ? <span className="badge internal">Nội bộ</span> : null}
               </td>
-              <td>{h.changed_by}</td>
+              <td data-label="Người thực hiện">{h.changed_by}</td>
             </tr>
           ))}
         </tbody>

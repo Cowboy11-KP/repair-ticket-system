@@ -1,32 +1,72 @@
-import { Link, Outlet } from 'react-router-dom'
+import ThemeButton from './ThemeButton.jsx'
+import Brand from './Brand.jsx'
+import { useRef, useState } from 'react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight'
+import { useReducedMotion } from 'motion/react'
+import { ChartColumn, Users, Ticket, TicketPlus, LogOut, PanelLeft, Menu, X } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { ROLE_LABELS } from '../constants.js'
+import '@fontsource-variable/inter'
+import '../workspace.css'
+
+function Sidebar({ close }) {
+  const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+  const reduce = useReducedMotion()
+  const links = [['/', 'Danh sách phiếu', Ticket], ['/tickets/new', 'Tạo phiếu', TicketPlus]]
+  if (user.role === 'owner') links.push(['/stats', 'Thống kê', ChartColumn], ['/users', 'Tài khoản', Users])
+  const active = links.find(([path]) => path === pathname)?.[0] ?? '/'
+  return (
+    <div className="rail">
+      <div className="rail-brand">
+        <Link to="/" onClick={close} aria-label="RepairDesk"><Brand /></Link>
+        {close && <button className="icon" onClick={close} aria-label="Đóng menu"><X /></button>}
+      </div>
+      <nav aria-label="Điều hướng chính">
+        <Highlight controlledItems value={active} click={false} className="nav-highlight"
+          transition={{ duration: reduce ? 0 : 0.18 }}>
+          {links.map(([path, label, Icon]) => (
+            <HighlightItem key={path} value={path} className="nav-slot">
+              <Link to={path} title={label} aria-label={label} onClick={close}
+                aria-current={active === path ? 'page' : undefined}>
+                <Icon /><span>{label}</span>
+              </Link>
+            </HighlightItem>
+          ))}
+        </Highlight>
+      </nav>
+      <div className="account">
+        <strong>{user.username[0]?.toUpperCase()}</strong>
+        <span>{user.username}<small>{ROLE_LABELS[user.role] || user.role}</small></span>
+        <button className="icon" title="Đăng xuất" aria-label="Đăng xuất" onClick={logout}><LogOut /></button>
+      </div>
+    </div>
+  )
+}
 
 export default function Layout() {
-  const { user, logout } = useAuth()
-
+  const drawer = useRef(null)
+  const [compact, setCompact] = useState(false)
   return (
-    <>
-      <header className="topbar">
-        <nav className="topbar-left">
-          <Link to="/" className="brand">RepairDesk</Link>
-          {user.role === 'owner' && (
-            <>
-              <Link to="/stats">Thống kê</Link>
-              <Link to="/users">Tài khoản</Link>
-            </>
-          )}
-        </nav>
-        <div className="topbar-right">
-          <span>
-            {user.username} ({ROLE_LABELS[user.role] || user.role})
-          </span>
-          <button onClick={logout}>Đăng xuất</button>
-        </div>
-      </header>
-      <main className="container">
-        <Outlet />
-      </main>
-    </>
+    <div className={compact ? 'desk compact' : 'desk'}>
+      <a href="#content" className="skip">Đến nội dung chính</a>
+      <aside><Sidebar /></aside>
+      <dialog ref={drawer} aria-label="Menu" onClick={e => {
+        if (e.target === drawer.current) drawer.current.close()
+      }}>
+        <Sidebar close={() => drawer.current.close()} />
+      </dialog>
+      <div className="work">
+        <header>
+          <button className="icon fold" aria-label={compact ? 'Mở rộng menu' : 'Thu gọn menu'}
+            onClick={() => setCompact(!compact)}><PanelLeft /></button>
+          <button className="icon mobile" aria-label="Mở menu" onClick={() => drawer.current.showModal()}><Menu /></button>
+          <span>Quản lý sửa chữa</span>
+          <ThemeButton />
+        </header>
+        <main id="content" tabIndex={-1}><Outlet /></main>
+      </div>
+    </div>
   )
 }

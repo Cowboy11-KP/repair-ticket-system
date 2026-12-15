@@ -1,3 +1,4 @@
+import Portal from '../components/Portal.jsx'
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
@@ -31,15 +32,15 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-wrap">
+    <Portal>
       <form className="card login-card" onSubmit={handleSubmit}>
-        <h1>RepairDesk</h1>
-        <p className="muted">Đăng nhập để quản lý phiếu sửa chữa</p>
+        <h1>Đăng nhập</h1>
+        <p className="muted">Dùng tài khoản nhân viên để quản lý phiếu sửa chữa.</p>
 
         <label>
           Tên đăng nhập
           <input
-            value={username}
+            name="username" spellCheck={false} value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
             required
@@ -49,7 +50,7 @@ export default function LoginPage() {
         <label>
           Mật khẩu
           <input
-            type="password"
+            type="password" name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
@@ -57,16 +58,16 @@ export default function LoginPage() {
           />
         </label>
 
-        {error && <p className="error">{error}</p>}
+        {error && <p role="alert" className="error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
-          {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
 
         <p className="muted">
           Khách hàng? <Link to="/track">Tra cứu tiến độ sửa chữa</Link>
         </p>
       </form>
-    </div>
+    </Portal>
   )
 }

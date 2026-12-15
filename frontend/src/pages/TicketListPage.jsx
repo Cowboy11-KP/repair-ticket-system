@@ -1,70 +1,81 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, Laptop, Monitor, Printer, Cpu, PcCase, Plus, Search, ListFilter, Tickets } from 'lucide-react'
 import { useTickets } from '../hooks/useTickets.js'
 import { STATUS_LABELS } from '../constants.js'
 import { formatDateTime } from '../utils/format.js'
 
+function Device({ type }) {
+  const icons = { Laptop, PC: PcCase, 'Máy in': Printer, 'Màn hình': Monitor }
+  const Icon = Object.hasOwn(icons, type) ? icons[type] : Cpu
+  return <span className="device"><Icon aria-hidden="true" />{type}</span>
+}
+
 export default function TicketListPage() {
-  const [status, setStatus] = useState('')
-  const [q, setQ] = useState('')
-  const { data, error } = useTickets({ status, q })
+  const location = useLocation()
+  const [state, setState] = useState(location.state || {})
+  const navigate = useNavigate()
+  const { status = '', q = '', page = 1 } = state || {}
+  function update(values) {
+    const next = { status, q, page: 1, ...values }
+    setState(next)
+    navigate('/', { replace: true, state: next })
+  }
+  const { data, loading, error } = useTickets({ status, q, page })
+  const pages = Math.ceil((data?.total || 0) / (data?.limit || 20))
+  const filtered = Boolean(status || q.trim())
 
   return (
-    <div>
+    <section className="tickets">
       <div className="page-head">
-        <h2>Danh sách phiếu</h2>
-        <Link to="/tickets/new" className="btn">+ Tạo phiếu mới</Link>
+        <h1>Danh sách phiếu</h1>
+        <Link to="/tickets/new" state={{ filters: state }} className="btn"><Plus />Tạo phiếu mới</Link>
       </div>
-
-      <div className="filters">
-        <input
-          placeholder="Tìm theo mã phiếu hoặc tên khách"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
+      <div className="ticket-panel">
+        <div className="tools">
+          <label><Search /><input type="search" aria-label="Tìm phiếu"
+            placeholder="Mã phiếu hoặc tên khách…" value={q}
+            onChange={e => update({ q: e.target.value })} /></label>
+          <label><ListFilter /><select aria-label="Trạng thái" value={status} onChange={e => update({ status: e.target.value })}>
+            <option value="">Tất cả trạng thái</option>
+            {Object.entries(STATUS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select></label>
+          {filtered && <button className="secondary" onClick={() => update({ status: '', q: '' })}>Xóa lọc</button>}
+        </div>
+        {error ? <p className="error" role="alert">{error}</p> : (
+          <div aria-busy={loading}>
+            <table aria-label="Danh sách phiếu">
+              <thead><tr>
+                <th>Mã phiếu</th><th>Khách hàng</th><th>Thiết bị</th><th>Trạng thái</th><th>Ngày nhận</th>
+              </tr></thead>
+              <tbody>
+                {data?.items.map(t => (
+                  <tr key={t.id}>
+                    <td><Link to={`/tickets/${t.id}`} state={{ filters: state }} translate="no">{t.code}</Link></td>
+                    <td>{t.customer_name}</td>
+                    <td><Device type={t.device_type} /></td>
+                    <td><span className="state" data-status={t.status}>{STATUS_LABELS[t.status] || t.status}</span></td>
+                    <td><time dateTime={t.created_at}>{formatDateTime(t.created_at)}</time></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!data?.items.length && <div className="empty" role="status">
+              <Tickets />
+              {loading ? 'Đang tải…' : filtered ? 'Không tìm thấy phiếu phù hợp' : 'Chưa có phiếu nào'}
+            </div>}
+            {data && <footer aria-live="polite">{loading ? 'Đang cập nhật…' : `Tổng: ${data.total} phiếu`}
+              {(pages > 1 || page > 1) && <nav aria-label="Phân trang">
+                <button className="icon" disabled={loading || page === 1} aria-label="Trang trước" onClick={() => update({ page: page - 1 })}><ChevronLeft /></button>
+                Trang {page} / {Math.max(page, pages)}
+                <button className="icon" disabled={loading || page >= pages} aria-label="Trang sau" onClick={() => update({ page: page + 1 })}><ChevronRight /></button>
+              </nav>}
+            </footer>}
+          </div>
+        )}
       </div>
-
-      {error && <p className="error">{error}</p>}
-      {!data && !error && <p className="muted">Đang tải...</p>}
-
-      {data && (
-        <>
-          <table>
-            <thead>
-              <tr>
-                <th>Mã phiếu</th>
-                <th>Khách hàng</th>
-                <th>Thiết bị</th>
-                <th>Trạng thái</th>
-                <th>Ngày nhận</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.length === 0 && (
-                <tr>
-                  <td colSpan="5" className="muted">Chưa có phiếu nào</td>
-                </tr>
-              )}
-              {data.items.map((t) => (
-                <tr key={t.id}>
-                  <td><Link to={`/tickets/${t.id}`}>{t.code}</Link></td>
-                  <td>{t.customer_name}</td>
-                  <td>{t.device_type}</td>
-                  <td>{STATUS_LABELS[t.status] || t.status}</td>
-                  <td>{formatDateTime(t.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted">Tổng: {data.total} phiếu</p>
-        </>
-      )}
-    </div>
+    </section>
   )
 }

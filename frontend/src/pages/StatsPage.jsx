@@ -3,6 +3,7 @@ import { STATUS_LABELS } from '../constants.js'
 
 // Bieu do cot ngang don gian bang CSS, khong can thu vien
 function BarList({ items }) {
+  if (!items.length) return <p className="muted">Chưa có phiếu trong giai đoạn này.</p>
   const max = Math.max(1, ...items.map((i) => i.value))
   return (
     <div className="bar-list">
@@ -28,8 +29,8 @@ function formatWeek(weekStart) {
 export default function StatsPage() {
   const { data, loading, error } = useStats()
 
-  if (loading && !data) return <p className="muted">Đang tải...</p>
-  if (!data) return <p className="error">{error || 'Không tải được số liệu thống kê'}</p>
+  if (loading && !data) return <p className="muted">Đang tải…</p>
+  if (!data) return <p role="alert" className="error">{error || 'Không tải được số liệu thống kê'}</p>
 
   const statusItems = data.by_status.map((s) => ({
     key: s.status,
@@ -44,7 +45,7 @@ export default function StatsPage() {
 
   return (
     <div>
-      <h2>Thống kê</h2>
+      <h1>Thống kê</h1>
 
       <div className="stat-grid">
         <div className="card">
@@ -57,12 +58,17 @@ export default function StatsPage() {
         </div>
       </div>
 
-      <h3>Phiếu theo trạng thái</h3>
-      <BarList items={statusItems} />
-
-      <h3>Phiếu mới theo tuần (8 tuần gần nhất)</h3>
-      <BarList items={weekItems} />
-      <p className="muted">Tuần bắt đầu từ thứ Hai, tính theo giờ Việt Nam.</p>
+      <div className="charts">
+        <section className="card">
+          <h2>Phiếu theo trạng thái</h2>
+          <BarList items={statusItems} />
+        </section>
+        <section className="card">
+          <h2>Phiếu mới trong 8 tuần</h2>
+          <BarList items={weekItems} />
+          <p className="muted">Tuần bắt đầu từ thứ Hai, tính theo giờ Việt Nam.</p>
+        </section>
+      </div>
     </div>
   )
 }

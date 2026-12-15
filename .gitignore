@@ -5,3 +5,7 @@ backups/
 *.sql.gz
 .DS_Store
 cookies*.txt
+
+# Local agent skills and Playwright MCP output
+/.agents/
+/.playwright-mcp/

@@ -9,7 +9,7 @@ export default function TicketSlip({ ticket, trackUrl }) {
       {SHOP_INFO.address && <p className="print-center">{SHOP_INFO.address}</p>}
       {SHOP_INFO.phone && <p className="print-center">Điện thoại: {SHOP_INFO.phone}</p>}
 
-      <h2>PHIẾU NHẬN MÁY</h2>
+      <h2>Phiếu nhận máy</h2>
       <div className="print-code">{ticket.code}</div>
 
       <dl className="print-fields">

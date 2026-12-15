@@ -1,0 +1,31 @@
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel, Canvas);
+  color: var(--ink, CanvasText);
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.back-link:is(:hover, :focus-visible) {
+  color: var(--accent, LinkText);
+  background: var(--tint, color-mix(in srgb, CanvasText 8%, Canvas));
+  border-color: currentColor;
+}
+
+.print-page .back-link {
+  --accent: light-dark(#3730a3, #c7d2fe);
+  --border: light-dark(#dfe4ee, #475569);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .back-link svg { transition: transform 160ms ease; }
+  .back-link:hover svg { transform: translateX(-3px); }
+}

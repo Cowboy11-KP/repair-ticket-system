@@ -31,12 +31,12 @@ function CreateUserForm({ onCreated }) {
 
   return (
     <form className="card form-card" onSubmit={handleSubmit}>
-      <h3>Thêm nhân viên</h3>
+      <h2>Thêm nhân viên</h2>
 
       <label>
         Tên đăng nhập
         <input
-          value={username}
+          name="username" spellCheck={false} value={username}
           onChange={(e) => setUsername(e.target.value)}
           maxLength={50}
           autoComplete="off"
@@ -47,7 +47,7 @@ function CreateUserForm({ onCreated }) {
       <label>
         Mật khẩu (ít nhất 10 ký tự)
         <input
-          type="password"
+          type="password" name="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           minLength={10}
@@ -56,10 +56,10 @@ function CreateUserForm({ onCreated }) {
         />
       </label>
 
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
 
       <button type="submit" disabled={submitting}>
-        {submitting ? 'Đang tạo...' : 'Thêm nhân viên'}
+        {submitting ? 'Đang tạo…' : 'Thêm nhân viên'}
       </button>
     </form>
   )
@@ -104,11 +104,11 @@ function UserRow({ user, onChanged }) {
 
   return (
     <tr>
-      <td>{user.username}</td>
-      <td>{ROLE_LABELS[user.role] || user.role}</td>
-      <td>{user.is_active ? 'Hoạt động' : 'Đã khóa'}</td>
-      <td>{formatDateTime(user.created_at)}</td>
-      <td>
+      <td data-label="Tên đăng nhập">{user.username}</td>
+      <td data-label="Vai trò">{ROLE_LABELS[user.role] || user.role}</td>
+      <td data-label="Trạng thái">{user.is_active ? 'Hoạt động' : 'Đã khóa'}</td>
+      <td data-label="Ngày tạo">{formatDateTime(user.created_at)}</td>
+      <td className="user-actions">
         {!isStaff && <span className="muted">Quản lý bằng script</span>}
 
         {isStaff && (
@@ -129,8 +129,8 @@ function UserRow({ user, onChanged }) {
         {resetting && (
           <form className="inline-form" onSubmit={handleReset}>
             <input
-              type="password"
-              placeholder="Mật khẩu mới"
+              type="password" name="password"
+              aria-label="Mật khẩu mới" placeholder="Mật khẩu mới…"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={10}
@@ -141,7 +141,7 @@ function UserRow({ user, onChanged }) {
           </form>
         )}
 
-        {error && <p className="error">{error}</p>}
+        {error && <p role="alert" className="error">{error}</p>}
       </td>
     </tr>
   )
@@ -151,16 +151,16 @@ export default function UsersPage() {
   const { data, loading, error, reload } = useUsers()
 
   return (
-    <div>
-      <h2>Quản lý tài khoản</h2>
+    <div className="users">
+      <h1>Quản lý tài khoản</h1>
 
       <CreateUserForm onCreated={reload} />
 
-      {error && <p className="error">{error}</p>}
-      {loading && !data && <p className="muted">Đang tải...</p>}
+      {error && <p role="alert" className="error">{error}</p>}
+      {loading && !data && <p className="muted">Đang tải…</p>}
 
       {data && (
-        <table>
+        <table className="records" aria-label="Tài khoản">
           <thead>
             <tr>
               <th>Tên đăng nhập</th>

@@ -1,3 +1,4 @@
+import Portal from '../components/Portal.jsx'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { trackTicket } from '../services/trackService.js'
@@ -35,7 +36,7 @@ export default function TrackPage() {
   }
 
   return (
-    <div className="public-wrap">
+    <Portal>
       <h1>Tra cứu tiến độ sửa chữa</h1>
       <p className="muted">
         Nhập mã phiếu ghi trên phiếu nhận máy và 4 số cuối số điện thoại bạn đã đăng ký.
@@ -45,7 +46,7 @@ export default function TrackPage() {
         <label>
           Mã phiếu
           <input
-            value={code}
+            name="code" autoComplete="off" spellCheck={false} value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
             placeholder="RT-XXXXXXXX"
             maxLength={11}
@@ -56,26 +57,26 @@ export default function TrackPage() {
         <label>
           4 số cuối điện thoại
           <input
-            value={last4}
+            name="last4" autoComplete="off" value={last4}
             onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
             inputMode="numeric"
-            maxLength={4}
+            pattern="[0-9]{4}"
             required
           />
         </label>
 
-        {error && <p className="error">{error}</p>}
+        {error && <p role="alert" className="error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
-          {submitting ? 'Đang tra cứu...' : 'Tra cứu'}
+          {submitting ? 'Đang tra cứu…' : 'Tra cứu'}
         </button>
       </form>
 
       {result && (
-        <div className="card">
+        <div className="card result" role="status">
           <div className="page-head">
             <h2>{result.code}</h2>
-            <span className="badge">{STATUS_LABELS[result.status] || result.status}</span>
+            <span className="state" data-status={result.status}>{STATUS_LABELS[result.status] || result.status}</span>
           </div>
           <p>
             Khách hàng: {result.customer_name}
@@ -101,6 +102,6 @@ export default function TrackPage() {
       <p className="muted">
         Dành cho nhân viên: <Link to="/login">Đăng nhập</Link>
       </p>
-    </div>
+    </Portal>
   )
 }
