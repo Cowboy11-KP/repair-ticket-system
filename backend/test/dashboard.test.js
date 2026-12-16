@@ -23,7 +23,7 @@ test('dashboard fills missing weeks and excludes closed tickets from open count'
     { status: 'done', count: 4 }, { status: 'delivered', count: 2 }, { status: 'cancelled', count: 1 },
   ]]);
   t.mock.method(pool, 'query', async sql => {
-    if (sql.includes('ticket_history')) return [[{ week_start: weeks[7], delivered: 2, amount: '345000' }]];
+    if (sql.includes('ticket_history')) return [[{ week_start: weeks[7], delivered: 2, amount: '345000', cost: '350000' }]];
     if (sql.includes('due_date')) return [[summary]];
     return [[{ week_start: weeks[0], count: 7 }]];
   });
@@ -32,8 +32,8 @@ test('dashboard fills missing weeks and excludes closed tickets from open count'
   assert.equal(report.open, 4);
   assert.deepEqual(report.deadlines, summary);
   assert.equal(report.per_week.length, 8);
-  assert.deepEqual(report.per_week[0], { week_start: weeks[0], count: 7, delivered: 0, amount: 0 });
-  assert.deepEqual(report.per_week[7], { week_start: weeks[7], count: 0, delivered: 2, amount: 345000 });
+  assert.deepEqual(report.per_week[0], { week_start: weeks[0], count: 7, delivered: 0, amount: 0, cost: 0, profit: 0 });
+  assert.deepEqual(report.per_week[7], { week_start: weeks[7], count: 0, delivered: 2, amount: 345000, cost: 350000, profit: -5000 });
 });
 
 test('deadline filters apply equally to totals and rows and combine with ticket filters', async t => {

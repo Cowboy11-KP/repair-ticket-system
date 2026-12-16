@@ -1,6 +1,6 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { SHOP_INFO } from '../constants.js'
-import { formatDateTime } from '../utils/format.js'
+import { formatDateTime, warrantyLabel } from '../utils/format.js'
 
 // To phieu nhan may (chi hien thi). Khong in ghi chu noi bo hay lich su xu ly.
 export default function TicketSlip({ ticket, trackUrl }) {
@@ -12,6 +12,7 @@ export default function TicketSlip({ ticket, trackUrl }) {
 
       <h2>Phiếu nhận máy</h2>
       <div className="print-code">{ticket.code}</div>
+      {ticket.warranty && <p>{warrantyLabel(ticket.warranty)}</p>}
 
       <dl className="print-fields">
         <dt>Ngày nhận</dt>

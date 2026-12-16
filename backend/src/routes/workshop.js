@@ -171,4 +171,5 @@ router.post('/:id/decision', change(async (conn, ticket, body, user) => {
     note: (approved ? 'Khách đồng ý' : 'Khách từ chối') + ' báo giá #' + quote.id, internal: true };
 }));
 
+require('./inventory').register(router, change);
 module.exports = { router, intake, photo, quoteValues };

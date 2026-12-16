@@ -9,6 +9,7 @@ const router = express.Router();
 
 // Moi route phieu deu yeu cau dang nhap (staff va owner)
 const workshop = require('./workshop');
+const inventory = require('./inventory');
 router.use(requireAuth);
 router.use(workshop.router);
 
@@ -182,7 +183,8 @@ router.get('/:id', async (req, res) => {
       'SELECT * FROM quotes WHERE ticket_id=? ORDER BY id DESC', [id]);
     // allowed_next: cac trang thai duoc phep chuyen toi, de giao dien chi hien nut hop le
     res.json({
-      ticket: rows[0], quotes,
+      ticket: { ...rows[0], warranty: rows[0].status === 'cancelled' ? null : await inventory.warranty(id) }, quotes,
+      usage: await inventory.usage(id, req.user.role === 'owner'),
       history,
       allowed_next: TRANSITIONS[rows[0].status] || [],
     });

@@ -1,0 +1,32 @@
+.inventory .receipt {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.5fr auto;
+  align-items: end;
+  gap: 14px;
+  border-top: 3px solid var(--action);
+}
+.receipt label, .receipt input, .workshop .card, .workshop select { min-width: 0; max-width: 100%; }
+.receipt .error { grid-column: 1 / -1; }
+.inventory .card { overflow-wrap: anywhere; }
+.inventory h2 { margin-top: 0; }
+.inventory small { display: block; color: var(--muted); margin-top: 4px; font-size: 13px; font-weight: 400; }
+.inventory button.lot, .movement {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 14px 10px; margin-top: 8px; width: 100%; text-align: left;
+  border: 1px solid transparent; border-top-color: var(--border); white-space: normal;
+}
+.inventory button.lot { justify-content: space-between; }
+.inventory button.lot:is(:hover,[aria-pressed=true]) { background: var(--tint); border-color: var(--accent); }
+.inventory .lot b, .movement span { font-size: 18px; font-variant-numeric: tabular-nums; }
+.movement span { color: var(--danger); font-weight: 650; }
+.movement .positive, .inventory .lot b { color: var(--accent); }
+.movement div { flex: 1 1 150px; }
+.movement a { font-weight: 600; }
+.overview .bar-fill.loss { background: var(--danger); }
+@media (max-width: 1050px) {
+  .inventory .receipt { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .inventory .receipt { grid-template-columns: minmax(0,1fr); }
+  .inventory input, .workshop :is(input,select) { font-size: 16px; }
+}

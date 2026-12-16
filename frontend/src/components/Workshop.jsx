@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { api } from '../services/apiClient.js'
-import { formatDateTime } from '../utils/format.js'
+import { formatDateTime, warrantyLabel } from '../utils/format.js'
 import { PhotoField, PlanFields } from './WorkFields.jsx'
 import { readPhoto } from '../utils/readPhoto.js'
 
@@ -75,7 +75,63 @@ function Editor({ latest, ...props }) {
   </Action>
 }
 
-export default function Workshop({ ticket, quotes, reload }) {
+function RepairCosts({ ticket, quotes, usage, reload, open }) {
+  const [lots, setLots] = useState([])
+  const [failed, setFailed] = useState(false)
+  const [returning, setReturning] = useState(false)
+  const owner = usage.other_cost !== undefined
+  const approved = quotes.find(q => q.decision === 'approved')
+  const cost = owner ? usage.parts.reduce((sum, p) => sum + p.qty * p.unit_cost, usage.other_cost) : 0
+  const props = { ticket, reload }
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    api('/api/tickets/inventory').then(rows => {
+      if (active) { setLots(rows.filter(row => row.available)); setFailed(false) }
+    }).catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [open, usage])
+  const isReturn = !open || returning
+  const options = isReturn ? usage.parts : lots
+  return <div className="split-detail">
+    <section className="card">
+      <h2>Linh kiện trên phiếu</h2>
+      {usage.parts.length === 0 && <p className="muted">Chưa sử dụng linh kiện.</p>}
+      {usage.parts.map(p => <p key={p.id}>{p.qty} × {p.name} · #{p.id} {owner && <strong>{money(p.qty * p.unit_cost)}</strong>}</p>)}
+      {(open || usage.parts.length > 0) && <>
+        {open && <label>Thao tác<select value={returning ? 'return' : 'issue'} onChange={e => setReturning(e.target.value === 'return')}>
+          <option value="issue">Xuất cho phiếu</option><option value="return">Hoàn về kho</option>
+        </select></label>}
+        {!isReturn && failed ? <p role="alert">Không tải được kho.</p> : !options.length ?
+          <p className="muted">{isReturn ? 'Không có linh kiện để hoàn.' : 'Kho chưa có linh kiện khả dụng.'}</p> :
+          <Action {...props} key={String(isReturn)} path="parts" reset title={isReturn ? 'Hoàn kho' : 'Xuất kho'}
+            payload={form => ({ lot_id: Number(form.get('lot_id')), quantity: Number(form.get('quantity')), operation: isReturn ? 'return' : 'issue' })}>
+            <label>Lô linh kiện<select name="lot_id" required defaultValue="">
+              <option value="">Chọn lô</option>
+              {options.map(l => <option key={l.id} value={l.id}>{l.name} · #{l.id} · {isReturn ? l.qty : l.available} chiếc</option>)}
+            </select></label>
+            <label>Số lượng<input type="number" required min="1" max="10000" defaultValue="1" name="quantity" /></label>
+          </Action>}
+        <Link to="/inventory">Xem kho linh kiện</Link>
+      </>}
+    </section>
+    <section className="card">
+      <h2>{owner ? 'Chi phí và bảo hành' : 'Bảo hành'}</h2>
+      <p>{warrantyLabel(ticket.warranty)}</p>
+      {owner && <>
+        <p>Chi phí đã ghi nhận <strong>{money(cost)}</strong></p>
+        {approved && <p>Lãi gộp ước tính <strong>{money(approved.total - cost)}</strong></p>}
+        <Action {...props} path="terms" title="Lưu chi phí và bảo hành"
+          payload={form => ({ other_cost: Number(form.get('other_cost')), warranty_days: Number(form.get('warranty_days')) })}>
+          <label>Chi phí khác, gồm tiền công (đ)<input type="number" min="0" max="999999999999" name="other_cost" defaultValue={usage.other_cost} required /></label>
+          {ticket.status !== 'cancelled' && <label>Bảo hành từ ngày giao (ngày)<input name="warranty_days" type="number" min="0" max="3650" defaultValue={ticket.warranty?.days || 0} required /></label>}
+        </Action>
+      </>}
+    </section>
+  </div>
+}
+
+export default function Workshop({ ticket, quotes, usage, reload }) {
   const { state } = useLocation()
   const [plan,setPlan] = useState(() => ({
     assignee_id: ticket.assignee_id, urgent: !!ticket.urgent, due_date: ticket.due_date,
@@ -88,6 +144,7 @@ export default function Workshop({ ticket, quotes, reload }) {
     return { quote_id: latest.id, decision, deposit: Number(form.get('deposit')) }
   }
   return <div className="workshop">
+    {usage && <RepairCosts {...props} quotes={quotes} usage={usage} open={open} />}
     <div className="split-detail">
       {open && <section className="card">
         <h2>Phân công và lịch hẹn</h2>

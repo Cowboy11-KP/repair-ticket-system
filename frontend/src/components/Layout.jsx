@@ -1,4 +1,5 @@
 import ThemeButton from './ThemeButton.jsx'
+import { Package } from 'lucide-react'
 import Brand from './Brand.jsx'
 import { useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
@@ -15,6 +16,7 @@ function Sidebar({ close }) {
   const { pathname } = useLocation()
   const reduce = useReducedMotion()
   const links = [['/', 'Danh sách phiếu', Ticket], ['/tickets/new', 'Tạo phiếu', TicketPlus], ['/customers', 'Khách hàng', ContactRound]]
+  links.push(['/inventory', 'Kho linh kiện', Package])
   if (user.role === 'owner') links.push(['/stats', 'Thống kê', ChartColumn], ['/users', 'Tài khoản', Users])
   const active = links.find(([path]) => path === pathname)?.[0] ?? '/'
   return (

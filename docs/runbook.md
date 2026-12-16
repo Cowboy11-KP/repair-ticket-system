@@ -13,6 +13,22 @@ Tham khảo [tài liệu Cloudflare Tunnel](https://developers.cloudflare.com/cl
 
 Sau khi cập nhật, kiểm tra localhost và tên miền riêng biệt. Nếu localhost hoạt động nhưng tên miền không vào được, kiểm tra trạng thái connector trong Cloudflare và địa chỉ đích ở bảng trên. Truy cập /track qua HTTPS trên điện thoại ngoài Wi-Fi cửa hàng. Mở giao diện nhân viên bằng tên miền khi in QR cho khách.
 
+## Nâng cấp lên v1.6
+
+Với bản v1.5 đang chạy, sao lưu cơ sở dữ liệu và tạm dừng ghi dữ liệu. Nếu dùng bản cũ hơn, hoàn tất các bước nâng cấp v1.3 và tài khoản bên dưới trước. Chạy từ thư mục gốc bằng PowerShell với dịch vụ `db` đang chạy.
+
+```powershell
+Get-Content -Raw db/upgrade-v16.sql | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot repairdesk'
+if ($LASTEXITCODE -ne 0) { throw 'Kiểm tra lỗi nâng cấp trước khi tiếp tục' }
+docker compose up -d --build --wait
+```
+
+Migration bổ sung `part_lots`, `part_moves` và `repair_terms` trong cơ sở dữ liệu `repairdesk`. Chạy lại được nếu một bảng chưa tạo xong. Volume mới chạy tự động cả hai tệp SQL. Nếu cài MySQL thủ công, chạy `db/schema.sql` rồi `db/upgrade-v16.sql`.
+
+Sau nâng cấp, kiểm tra trang kho, một phiếu hiện có, tra cứu và báo cáo tuần. Nhập tồn đầu kỳ theo lô. Bảo hành 0 ngày nghĩa là chưa áp dụng. Hạn cuối bằng ngày giao máy theo giờ Việt Nam cộng số ngày đã đặt, có hiệu lực đến hết ngày đó.
+
+Để chạy kiểm thử tích hợp từ PowerShell sau khi cài phụ thuộc backend, dùng `$env:RUN_INVENTORY_DB='1'` rồi `node --test backend/test/inventory.test.js`. Bài kiểm thử tạo một container MySQL 8.4 riêng và dọn container khi hoàn tất.
+
 ## Nâng cấp tài khoản sau v1.3
 
 Database cài mới có sẵn users.session_version. Với database cũ, sao lưu trước. Kiểm tra cột và chỉ chạy lệnh ALTER một lần nếu chưa có. Các lệnh dưới đây dùng Git Bash tại gốc dự án.

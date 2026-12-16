@@ -41,8 +41,13 @@ router.get('/', async (req, res) => {
     const deliveredAt = 'DATE_ADD(h.changed_at, INTERVAL 7 HOUR)';
     const [deliveries] = await pool.query(
       `SELECT DATE_FORMAT(DATE_SUB(DATE(${deliveredAt}), INTERVAL WEEKDAY(${deliveredAt}) DAY), '%Y-%m-%d') AS week_start,
-              COUNT(*) AS delivered, COALESCE(SUM(q.total), 0) AS amount
+              COUNT(*) AS delivered, COALESCE(SUM(q.total), 0) AS amount,
+              SUM(COALESCE(r.other_cost,0) + COALESCE((
+                SELECT SUM(-m.delta * CAST(l.unit_cost AS SIGNED))
+                FROM part_moves m JOIN part_lots l ON l.id=m.lot_id WHERE m.ticket_id=h.ticket_id
+              ),0)) AS cost
        FROM ticket_history h
+       LEFT JOIN repair_terms r ON r.ticket_id=h.ticket_id
        LEFT JOIN quotes q ON q.id = (
          SELECT MAX(id) FROM quotes WHERE ticket_id = h.ticket_id AND decision = 'approved'
        )
@@ -68,7 +73,9 @@ router.get('/', async (req, res) => {
       deadlines: await countDeadlines(pool),
       per_week: fillWeeks(weekStarts, weekRows).map(week => {
         const delivery = weekly.get(week.week_start);
-        return { ...week, delivered: Number(delivery?.delivered || 0), amount: Number(delivery?.amount || 0) };
+        const amount = Number(delivery?.amount || 0);
+        const cost = Number(delivery?.cost || 0);
+        return { ...week, delivered: Number(delivery?.delivered || 0), amount, cost, profit: amount - cost };
       }),
     });
   } catch (err) {

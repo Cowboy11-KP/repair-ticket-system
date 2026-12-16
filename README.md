@@ -16,6 +16,15 @@ RepairDesk chạy bằng Docker Desktop trên Windows và dùng Cloudflare Tunne
 
 ![Thống kê phiếu của chủ tiệm](docs/images/stats.png)
 
+## RepairDesk v1.6
+
+Với cơ sở dữ liệu đang dùng, [nâng cấp kho và bảo hành](docs/runbook.md#nâng-cấp-lên-v16) trước khi chạy backend mới.
+
+- Chủ tiệm nhập linh kiện theo lô trong **Kho linh kiện**. Mỗi lô giữ nguyên giá nhập. Chọn lô để xem lịch sử giao dịch.
+- Trong chi tiết phiếu, nhân viên xuất linh kiện hoặc hoàn về đúng lô. Khi hủy phiếu, kiểm tra và hoàn các linh kiện thực tế còn dùng được.
+- Chủ tiệm đặt thời hạn bảo hành và tổng chi phí khác trên phiếu. Khách kiểm tra hạn bảo hành qua trang tra cứu hoặc phiếu in.
+- Thống kê và Excel tính lãi gộp ước tính theo tuần giao máy. Giá trị báo giá đã duyệt trừ giá vốn linh kiện còn trên phiếu và chi phí khác. Phiếu thiếu báo giá hoặc chi phí tính khoản thiếu bằng 0. Sửa chi phí hay hoàn kho sau giao máy sẽ cập nhật số liệu của tuần giao.
+
 ## RepairDesk v1.5
 
 - Danh sách phiếu hiển thị số máy quá hạn, hẹn hôm nay và ngày mai theo giờ Việt Nam. Số liệu toàn cửa hàng tự cập nhật mỗi 5 phút. Chọn một nhóm để lọc cùng trạng thái và người phụ trách.
@@ -83,7 +92,7 @@ docker compose up -d db
 docker compose ps        # chờ trạng thái healthy
 ```
 
-`db/schema.sql` được nạp tự động ở lần chạy đầu tiên.
+Docker Compose nạp `db/schema.sql` rồi `db/upgrade-v16.sql` khi khởi tạo volume trống.
 
 **3. Chạy backend**
 

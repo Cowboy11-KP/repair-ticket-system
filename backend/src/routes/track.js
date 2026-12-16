@@ -1,6 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const pool = require('../db/pool');
+const { warranty } = require('./inventory');
 const { maskName } = require('../utils/mask');
 
 const router = express.Router();
@@ -58,6 +59,7 @@ router.post('/', trackLimiter, async (req, res) => {
       customer_name: maskName(ticket.customer_name),
       device_type: ticket.device_type,
       status: ticket.status,
+      warranty: ticket.status === 'cancelled' ? null : await warranty(ticket.id),
       created_at: ticket.created_at,
       updated_at: ticket.updated_at,
       history,

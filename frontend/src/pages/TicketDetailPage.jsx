@@ -147,7 +147,7 @@ export default function TicketDetailPage() {
 
       </div>
       {error && <p role="alert">{error}</p>}
-      <Workshop key={ticket.id} ticket={ticket} quotes={data.quotes} reload={reload} />
+      <Workshop key={ticket.id} ticket={ticket} quotes={data.quotes} usage={data.usage} reload={reload} />
       <h2><History aria-hidden="true" />Lịch sử sửa chữa</h2>
       <table className="records" aria-label="Lịch sử phiếu">
         <thead>

@@ -9,14 +9,14 @@ import { STATUS_LABELS } from '../constants.js'
 // Bieu do cot ngang don gian bang CSS, khong can thu vien
 function BarList({ items }) {
   if (!items.length) return <p className="muted">Chưa có phiếu trong giai đoạn này.</p>
-  const max = Math.max(1, ...items.map((i) => i.value))
+  const max = Math.max(1, ...items.map((i) => Math.abs(i.value)))
   return (
     <div className="bar-list">
       {items.map((i) => (
         <div className="bar-row" key={i.key} data-status={i.status}>
           <span>{i.label}</span>
           <div className="bar-track">
-            <div className="bar-fill" style={{ width: `${(i.value / max) * 100}%` }} />
+            <div className={i.value < 0 ? 'bar-fill loss' : 'bar-fill'} style={{ width: `${(Math.abs(i.value) / max) * 100}%` }} />
           </div>
           <span className="bar-value">{i.value.toLocaleString('vi-VN')}</span>
         </div>
@@ -98,11 +98,12 @@ export default function StatsPage() {
         <section className="card">
           <h2><CalendarDays aria-hidden="true" />Hoạt động trong 8 tuần</h2>
           <div className="metrics" role="group" aria-label="Chỉ số theo tuần">
-            {Object.entries({ count: 'Phiếu mới', delivered: 'Đã giao', amount: 'Giá trị (đ)' }).map(([key, label]) =>
+            {Object.entries({ count: 'Phiếu mới', delivered: 'Đã giao', amount: 'Giá trị (đ)', cost: 'Chi phí (đ)', profit: 'Lãi gộp (đ)' }).map(([key, label]) =>
               <button key={key} className="secondary" aria-pressed={metric === key} onClick={() => setMetric(key)}>{label}</button>)}
           </div>
           <BarList items={weekItems} />
           {metric === 'amount' && <p className="muted">Tổng báo giá đã duyệt theo tuần giao máy. Số tiền thực thu có thể khác.</p>}
+          {['cost', 'profit'].includes(metric) && <p className="muted">Lãi gộp ước tính bằng báo giá đã duyệt trừ giá vốn linh kiện và chi phí khác đã ghi nhận, tính theo tuần giao máy. Phiếu thiếu báo giá được tính giá trị 0 đ.</p>}
           <p className="muted">Tuần bắt đầu từ thứ Hai, tính theo giờ Việt Nam.</p>
         </section>
       </div>

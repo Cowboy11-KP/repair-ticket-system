@@ -12,6 +12,7 @@ import TicketDetailPage from './pages/TicketDetailPage.jsx'
 import TicketPrintPage from './pages/TicketPrintPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
 import StatsPage from './pages/StatsPage.jsx'
+import InventoryPage from './pages/InventoryPage.jsx'
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
 
         <Route element={<Layout />}>
           <Route path="customers" element={<CustomersPage />} />
+          <Route path="inventory" element={<InventoryPage />} />
           <Route index element={<TicketListPage />} />
           <Route path="tickets/new" element={<TicketCreatePage />} />
           <Route path="tickets/:id" element={<TicketDetailPage />} />

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { trackTicket } from '../services/trackService.js'
 import { STATUS_LABELS } from '../constants.js'
-import { formatDateTime } from '../utils/format.js'
+import { formatDateTime, warrantyLabel } from '../utils/format.js'
 
 // Match backend/src/routes/track.js (exclude I, O, 0 and 1).
 const CODE_PATTERN = /^RT-[A-HJ-NP-Z2-9]{8}$/
@@ -132,6 +132,7 @@ export default function TrackPage() {
             Cập nhật lần cuối: {formatDateTime(result.updated_at)}
           </p>
 
+          {result.warranty && <p><strong>{warrantyLabel(result.warranty)}</strong></p>}
           <h3>Tiến độ</h3>
           <ol className="timeline">
             {result.history.map((h, i) => (
