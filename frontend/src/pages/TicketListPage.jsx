@@ -1,9 +1,34 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Laptop, Monitor, Printer, Cpu, PcCase, Plus, Search, ListFilter, Tickets } from 'lucide-react'
 import { useTickets } from '../hooks/useTickets.js'
 import { STATUS_LABELS } from '../constants.js'
 import { formatDateTime } from '../utils/format.js'
+
+const filters = [['', 'Tất cả'], ...Object.entries(STATUS_LABELS)]
+
+function TicketSearch({ value, onChange }) {
+  const input = useRef(null)
+  useEffect(() => {
+    function focusSearch(event) {
+      if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey ||
+          event.target.closest('input, textarea, select, [contenteditable]') ||
+          document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      input.current.select()
+    }
+    document.addEventListener('keydown', focusSearch)
+    return () => document.removeEventListener('keydown', focusSearch)
+  }, [])
+  return (
+    <label className="ticket-search">
+      <Search aria-hidden="true" />
+      <input ref={input} type="search" aria-label="Tìm phiếu" aria-keyshortcuts="/"
+        placeholder="Mã phiếu hoặc tên khách…" value={value} onChange={onChange} />
+      {!value && <kbd aria-hidden="true">/</kbd>}
+    </label>
+  )
+}
 
 function Device({ type }) {
   const icons = { Laptop, PC: PcCase, 'Máy in': Printer, 'Màn hình': Monitor }
@@ -28,15 +53,19 @@ export default function TicketListPage() {
   return (
     <section className="tickets">
       <div className="page-head">
-        <h1>Danh sách phiếu</h1>
+        <h1>Danh sách phiếu {data && !error && <span className="result-count">{data.total}</span>}</h1>
         <Link to="/tickets/new" state={{ filters: state }} className="btn"><Plus />Tạo phiếu mới</Link>
       </div>
       <div className="ticket-panel">
+        <div className="status-filters" role="group" aria-label="Lọc theo trạng thái">
+          {filters.map(([value, label]) => (
+            <button key={value} className="secondary" aria-pressed={status === value}
+              onClick={() => update({ status: value })}>{label}</button>
+          ))}
+        </div>
         <div className="tools">
-          <label><Search /><input type="search" aria-label="Tìm phiếu"
-            placeholder="Mã phiếu hoặc tên khách…" value={q}
-            onChange={e => update({ q: e.target.value })} /></label>
-          <label><ListFilter /><select aria-label="Trạng thái" value={status} onChange={e => update({ status: e.target.value })}>
+          <TicketSearch value={q} onChange={e => update({ q: e.target.value })} />
+          <label className="status-select"><ListFilter aria-hidden="true" /><select aria-label="Trạng thái" value={status} onChange={e => update({ status: e.target.value })}>
             <option value="">Tất cả trạng thái</option>
             {Object.entries(STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
@@ -53,7 +82,7 @@ export default function TicketListPage() {
               <tbody>
                 {data?.items.map(t => (
                   <tr key={t.id}>
-                    <td><Link to={`/tickets/${t.id}`} state={{ filters: state }} translate="no">{t.code}</Link></td>
+                    <td><Link to={`/tickets/${t.id}`} state={{ filters: state }} translate="no">{t.code}<ChevronRight aria-hidden="true" /></Link></td>
                     <td>{t.customer_name}</td>
                     <td><Device type={t.device_type} /></td>
                     <td><span className="state" data-status={t.status}>{STATUS_LABELS[t.status] || t.status}</span></td>

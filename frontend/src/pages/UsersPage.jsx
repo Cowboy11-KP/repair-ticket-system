@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { UserPlus } from 'lucide-react'
 import { useUsers } from '../hooks/useUsers.js'
 import { createUser, updateUser } from '../services/userService.js'
 import { ROLE_LABELS } from '../constants.js'
@@ -31,7 +32,7 @@ function CreateUserForm({ onCreated }) {
 
   return (
     <form className="card form-card" onSubmit={handleSubmit}>
-      <h2>Thêm nhân viên</h2>
+      <h2><UserPlus aria-hidden="true" />Thêm nhân viên</h2>
 
       <label>
         Tên đăng nhập
@@ -106,7 +107,9 @@ function UserRow({ user, onChanged }) {
     <tr>
       <td data-label="Tên đăng nhập">{user.username}</td>
       <td data-label="Vai trò">{ROLE_LABELS[user.role] || user.role}</td>
-      <td data-label="Trạng thái">{user.is_active ? 'Hoạt động' : 'Đã khóa'}</td>
+      <td data-label="Trạng thái">
+        <span className="state" data-active={Boolean(user.is_active)}>{user.is_active ? 'Hoạt động' : 'Đã khóa'}</span>
+      </td>
       <td data-label="Ngày tạo">{formatDateTime(user.created_at)}</td>
       <td className="user-actions">
         {!isStaff && <span className="muted">Quản lý bằng script</span>}

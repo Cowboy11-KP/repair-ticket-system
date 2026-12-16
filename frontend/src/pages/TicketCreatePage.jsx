@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ContactRound, Laptop, TicketPlus } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import { createTicket } from '../services/ticketService.js'
@@ -54,6 +55,7 @@ export default function TicketCreatePage() {
       <h1>Tạo phiếu mới</h1>
 
       <form className="card form-card" onSubmit={handleSubmit}>
+        <h2><ContactRound aria-hidden="true" />Thông tin khách hàng</h2>
         <label>
           Tên khách hàng
           <input
@@ -75,7 +77,8 @@ export default function TicketCreatePage() {
           />
         </label>
 
-        <label>
+        <h2><Laptop aria-hidden="true" />Thiết bị tiếp nhận</h2>
+        <label className="wide">
           Loại thiết bị
           <input
             placeholder="Ví dụ: Laptop…" list="device-types"
@@ -91,10 +94,11 @@ export default function TicketCreatePage() {
           </datalist>
         </label>
 
-        <label>
+        <label className="wide">
           Mô tả lỗi và tình trạng bên ngoài
           <textarea
-            rows={5}
+            rows={4}
+            placeholder="Ví dụ: Máy không lên nguồn, có vết xước ở nắp…"
             name="issue_description" autoComplete="off" value={form.issue_description}
             onChange={update('issue_description')}
             maxLength={2000}
@@ -105,6 +109,7 @@ export default function TicketCreatePage() {
         {error && <p role="alert" className="error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
+          <TicketPlus aria-hidden="true" />
           {submitting ? 'Đang tạo…' : 'Tạo phiếu'}
         </button>
       </form>

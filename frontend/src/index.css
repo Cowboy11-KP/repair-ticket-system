@@ -168,6 +168,9 @@ label { gap: 7px; font-weight: 550; min-width: 0; }
 .portal-form h1, .portal-form p { margin: 0; }
 .portal-form h1 + p { margin-top: 12px; }
 .portal-form .login-card { margin: 0; }
+.portal-form .portal-switch { padding-top: 18px; border-top: 1px solid var(--border); }
+.portal-switch a { font-weight: 600; }
+.portal-form input { background: var(--bg); }
 .login-card h1 + p { margin-top: -10px; }
 .portal-form p { font-size: 15px; text-wrap: pretty; }
 .portal-form .result { background: var(--bg); margin-bottom: 22px; padding: 18px; }

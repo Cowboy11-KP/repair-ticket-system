@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { History, Printer, ClipboardList, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import { useTicket } from '../hooks/useTicket.js'
@@ -48,7 +49,7 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
 
   return (
     <form className="card form-card" onSubmit={handleSubmit}>
-      <h2>Đổi trạng thái</h2>
+      <h2><RefreshCw aria-hidden="true" />Đổi trạng thái</h2>
 
       <label>
         Trạng thái mới
@@ -113,12 +114,13 @@ export default function TicketDetailPage() {
         <h1 translate="no">{ticket.code}</h1>
         <div className="head-actions">
           <span className="state" data-status={ticket.status}>{STATUS_LABELS[ticket.status] || ticket.status}</span>
-          <Link state={state} to={`/tickets/${ticket.id}/print`} className="btn secondary">In phiếu</Link>
+          <Link state={state} to={`/tickets/${ticket.id}/print`} className="btn secondary"><Printer aria-hidden="true" />In phiếu</Link>
         </div>
       </div>
 
       <div className="split-detail">
         <div className="card detail-grid">
+          <h2><ClipboardList aria-hidden="true" />Thông tin tiếp nhận</h2>
           <div><span className="muted">Khách hàng</span><br />{ticket.customer_name}</div>
           <div><span className="muted">Số điện thoại</span><br />{ticket.customer_phone}</div>
           <div><span className="muted">Thiết bị</span><br />{ticket.device_type}</div>
@@ -133,7 +135,7 @@ export default function TicketDetailPage() {
         <StatusForm ticketId={ticket.id} allowedNext={allowedNext} onChanged={reload} />
 
       </div>
-      <h2>Lịch sử sửa chữa</h2>
+      <h2><History aria-hidden="true" />Lịch sử sửa chữa</h2>
       <table className="records" aria-label="Lịch sử phiếu">
         <thead>
           <tr>

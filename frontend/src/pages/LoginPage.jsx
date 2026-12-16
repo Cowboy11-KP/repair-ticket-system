@@ -1,4 +1,5 @@
 import Portal from '../components/Portal.jsx'
+import { LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
@@ -61,10 +62,11 @@ export default function LoginPage() {
         {error && <p role="alert" className="error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
+          <LogIn size={18} aria-hidden="true" />
           {submitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </button>
 
-        <p className="muted">
+        <p className="muted portal-switch">
           Khách hàng? <Link to="/track">Tra cứu tiến độ sửa chữa</Link>
         </p>
       </form>

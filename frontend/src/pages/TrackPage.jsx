@@ -1,4 +1,5 @@
 import Portal from '../components/Portal.jsx'
+import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { trackTicket } from '../services/trackService.js'
@@ -68,6 +69,7 @@ export default function TrackPage() {
         {error && <p role="alert" className="error">{error}</p>}
 
         <button type="submit" disabled={submitting}>
+          <Search size={18} aria-hidden="true" />
           {submitting ? 'Đang tra cứu…' : 'Tra cứu'}
         </button>
       </form>
@@ -99,7 +101,7 @@ export default function TrackPage() {
         </div>
       )}
 
-      <p className="muted">
+      <p className="muted portal-switch">
         Dành cho nhân viên: <Link to="/login">Đăng nhập</Link>
       </p>
     </Portal>

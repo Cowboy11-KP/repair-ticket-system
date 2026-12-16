@@ -1,4 +1,5 @@
 import { useStats } from '../hooks/useStats.js'
+import { ChartNoAxesColumn, Layers, CalendarDays, Ticket } from 'lucide-react'
 import { STATUS_LABELS } from '../constants.js'
 
 // Bieu do cot ngang don gian bang CSS, khong can thu vien
@@ -8,7 +9,7 @@ function BarList({ items }) {
   return (
     <div className="bar-list">
       {items.map((i) => (
-        <div className="bar-row" key={i.key}>
+        <div className="bar-row" key={i.key} data-status={i.status}>
           <span>{i.label}</span>
           <div className="bar-track">
             <div className="bar-fill" style={{ width: `${(i.value / max) * 100}%` }} />
@@ -34,6 +35,7 @@ export default function StatsPage() {
 
   const statusItems = data.by_status.map((s) => ({
     key: s.status,
+    status: s.status,
     label: STATUS_LABELS[s.status] || s.status,
     value: s.count,
   }))
@@ -49,22 +51,22 @@ export default function StatsPage() {
 
       <div className="stat-grid">
         <div className="card">
-          <span className="muted">Tổng số phiếu</span>
+          <span className="muted"><Ticket aria-hidden="true" />Tổng số phiếu</span>
           <div className="stat-value">{data.total}</div>
         </div>
         <div className="card">
-          <span className="muted">Đang xử lý</span>
+          <span className="muted"><Layers aria-hidden="true" />Đang xử lý</span>
           <div className="stat-value">{data.open}</div>
         </div>
       </div>
 
       <div className="charts">
         <section className="card">
-          <h2>Phiếu theo trạng thái</h2>
+          <h2><ChartNoAxesColumn aria-hidden="true" />Phiếu theo trạng thái</h2>
           <BarList items={statusItems} />
         </section>
         <section className="card">
-          <h2>Phiếu mới trong 8 tuần</h2>
+          <h2><CalendarDays aria-hidden="true" />Phiếu mới trong 8 tuần</h2>
           <BarList items={weekItems} />
           <p className="muted">Tuần bắt đầu từ thứ Hai, tính theo giờ Việt Nam.</p>
         </section>

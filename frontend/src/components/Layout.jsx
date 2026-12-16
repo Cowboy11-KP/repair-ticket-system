@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight'
 import { useReducedMotion } from 'motion/react'
-import { ChartColumn, Users, Ticket, TicketPlus, LogOut, PanelLeft, Menu, X } from 'lucide-react'
+import { ChartColumn, Users, Ticket, TicketPlus, LogOut, PanelLeft, Menu, X, CalendarDays } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { ROLE_LABELS } from '../constants.js'
 import '@fontsource-variable/inter'
@@ -63,6 +63,10 @@ export default function Layout() {
             onClick={() => setCompact(!compact)}><PanelLeft /></button>
           <button className="icon mobile" aria-label="Mở menu" onClick={() => drawer.current.showModal()}><Menu /></button>
           <span>Quản lý sửa chữa</span>
+          <time className="work-date">
+            <CalendarDays aria-hidden="true" />
+            {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
+          </time>
           <ThemeButton />
         </header>
         <main id="content" tabIndex={-1}><Outlet /></main>
