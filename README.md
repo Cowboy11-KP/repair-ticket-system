@@ -16,6 +16,12 @@ RepairDesk chạy bằng Docker Desktop trên Windows và dùng Cloudflare Tunne
 
 ![Thống kê phiếu của chủ tiệm](docs/images/stats.png)
 
+## RepairDesk v1.5
+
+- Danh sách phiếu hiển thị số máy quá hạn, hẹn hôm nay và ngày mai theo giờ Việt Nam. Số liệu toàn cửa hàng tự cập nhật mỗi 5 phút. Chọn một nhóm để lọc cùng trạng thái và người phụ trách.
+- Chủ tiệm vào **Thống kê** để so sánh phiếu mới, máy đã giao và giá trị báo giá đã duyệt theo tuần giao máy. Số tiền thực thu có thể khác. Chọn **Xuất Excel** để tải báo cáo tổng quan và 8 tuần gần nhất.
+- Từ v1.4, biểu mẫu nhận máy lưu nháp trong tab hiện tại, ngoại trừ ảnh. Khi có phiếu đang mở cùng serial hoặc IMEI, nhân viên cần kiểm tra trước khi tạo thêm.
+
 ## RepairDesk v1.3
 
 Với cơ sở dữ liệu đã chạy v1.3, áp dụng [nâng cấp tài khoản](docs/runbook.md#nâng-cấp-tài-khoản-sau-v13) trước khi cập nhật backend. Với v1.0, đọc [hướng dẫn nâng cấp](docs/runbook.md#nâng-cấp-lên-v13) trước khi chạy ứng dụng mới.

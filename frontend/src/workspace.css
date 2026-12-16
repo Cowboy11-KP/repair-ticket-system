@@ -244,6 +244,35 @@
 .stat-grid .card:first-child { background: #10343d; color: white; }
 .stat-grid .card:first-child .muted { color: #c2d8d9; }
 .stat-grid .card:last-child { background: var(--tint); color: var(--accent); }
+.deadlines {
+  display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 8px;
+  align-items: center; padding: 12px 16px; margin: 16px 0;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--panel);
+}
+.deadlines small { display: block; font-weight: 400; color: var(--muted); }
+.desk .deadlines :is(a,button.secondary) {
+  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px;
+  background: var(--bg); color: var(--ink); text-decoration: none; font-size: 14px;
+  padding: 6px; border-radius: 8px; border: 1px solid transparent; text-align: center;
+}
+.deadlines b { color: var(--accent); font-size: 18px; }
+.deadlines :nth-child(2) b { color: var(--danger); }
+.desk .deadlines :is(a:hover,button.secondary[aria-pressed=true]), .desk .metrics button[aria-pressed=true] {
+  background: var(--tint); border-color: var(--accent); color: var(--accent);
+}
+.metrics { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.metrics button { font-size: 13px; padding: 8px 10px; }
+.overview .bar-row { grid-template-columns: minmax(82px, 30%) minmax(20px, 1fr) auto; }
+.overview .bar-value { font-variant-numeric: tabular-nums; }
+@media (min-width: 1000px) {
+  .overview .stat-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .deadlines { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 10px; gap: 5px; }
+  .deadlines strong { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+  .desk .deadlines :is(a,button.secondary) { flex-direction: column-reverse; gap: 2px; font-size: 12px; white-space: normal; height: 100%; }
+  .overview .bar-row { font-size: 12px; gap: 4px; }
+}
 .stat-value { margin-top: 6px; letter-spacing: -.04em; }
 @media (min-width: 721px) {
   .records { background: var(--panel); border-collapse: separate; border-spacing: 0; border: 1px solid var(--border); border-radius: 12px; }

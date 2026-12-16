@@ -1,5 +1,6 @@
 const express = require('express');
 const pool = require('../db/pool');
+const { countDeadlines } = require('../utils/deadlines');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { STATUSES } = require('../utils/statusFlow');
 const { buildWeekStarts, toUtcCutoff, fillWeeks } = require('../utils/stats');
@@ -37,6 +38,19 @@ router.get('/', async (req, res) => {
       [cutoff]
     );
 
+    const deliveredAt = 'DATE_ADD(h.changed_at, INTERVAL 7 HOUR)';
+    const [deliveries] = await pool.query(
+      `SELECT DATE_FORMAT(DATE_SUB(DATE(${deliveredAt}), INTERVAL WEEKDAY(${deliveredAt}) DAY), '%Y-%m-%d') AS week_start,
+              COUNT(*) AS delivered, COALESCE(SUM(q.total), 0) AS amount
+       FROM ticket_history h
+       LEFT JOIN quotes q ON q.id = (
+         SELECT MAX(id) FROM quotes WHERE ticket_id = h.ticket_id AND decision = 'approved'
+       )
+       WHERE h.kind = 'status' AND h.to_status = 'delivered' AND h.changed_at >= ?
+       GROUP BY week_start ORDER BY week_start`,
+      [cutoff]
+    );
+    const weekly = new Map(deliveries.map(row => [row.week_start, row]));
     const statusCounts = new Map(statusRows.map((r) => [r.status, Number(r.count)]));
     const byStatus = STATUSES.map((status) => ({
       status,
@@ -51,7 +65,11 @@ router.get('/', async (req, res) => {
       total,
       open,
       by_status: byStatus,
-      per_week: fillWeeks(weekStarts, weekRows),
+      deadlines: await countDeadlines(pool),
+      per_week: fillWeeks(weekStarts, weekRows).map(week => {
+        const delivery = weekly.get(week.week_start);
+        return { ...week, delivered: Number(delivery?.delivered || 0), amount: Number(delivery?.amount || 0) };
+      }),
     });
   } catch (err) {
     console.error('Loi thong ke:', err.message);

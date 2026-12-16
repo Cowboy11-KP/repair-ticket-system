@@ -86,7 +86,11 @@ router.post('/', async (req, res) => {
 });
 
 // GET /api/tickets?status=&q=&page=&limit=: danh sach, loc, tim kiem
-const OVERDUE = "due_date < DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR) AND status NOT IN ('delivered','cancelled')";
+const { deadlines, countDeadlines } = require('../utils/deadlines');
+const OVERDUE = deadlines.overdue;
+router.get('/deadlines', async (req, res) => {
+  res.json(await countDeadlines(pool));
+});
 const PLAN = `assignee_id,urgent,DATE_FORMAT(due_date,'%Y-%m-%d') AS due_date,
   (SELECT username FROM users WHERE users.id=tickets.assignee_id) AS technician,
   (${OVERDUE}) AS overdue`;
@@ -117,7 +121,11 @@ router.get('/', async (req, res) => {
       params.push(uid);
     }
   }
-  if (req.query.overdue === '1') where.push(OVERDUE);
+  if (req.query.due) {
+    const due = req.query.due;
+    if (typeof due !== 'string' || !Object.hasOwn(deadlines, due)) return res.sendStatus(400);
+    where.push(deadlines[due]);
+  } else if (req.query.overdue === '1') where.push(OVERDUE);
   if (q) {
     // Escape % va _ de nguoi dung khong tu y dung ky tu dai dien
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
@@ -135,7 +143,7 @@ router.get('/', async (req, res) => {
     const [items] = await pool.query(
       `SELECT ${PLAN}, id, code, customer_name, device_type, status, created_at, updated_at
          FROM tickets ${whereSql}
-        ORDER BY urgent DESC, created_at DESC, id DESC
+        ORDER BY ${req.query.due ? 'due_date ASC,' : ''} urgent DESC, created_at DESC, id DESC
         LIMIT ? OFFSET ?`,
       [...params, limit, (page - 1) * limit]
     );

@@ -1,5 +1,6 @@
 import { Team, WorkMeta } from '../components/WorkFields.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import Deadlines from '../components/Deadlines.jsx'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Laptop, Monitor, Printer, Cpu, PcCase, Plus, Search, ListFilter, Tickets } from 'lucide-react'
 import { useTickets } from '../hooks/useTickets.js'
@@ -39,17 +40,16 @@ function Device({ type }) {
 
 export default function TicketListPage() {
   const location = useLocation()
-  const [state, setState] = useState(location.state || {})
+  const state = location.state || {}
   const navigate = useNavigate()
-  const { status = '', q = '', assignee = '', overdue = false, page = 1 } = state || {}
+  const { status = '', q = '', assignee = '', due = '', page = 1 } = state || {}
   function update(values) {
-    const next = { status, q, assignee, overdue, page: 1, ...values }
-    setState(next)
+    const next = { status, q, assignee, due, page: 1, ...values }
     navigate('/', { replace: true, state: next })
   }
-  const { data, loading, error } = useTickets({ status, q, assignee, overdue, page })
+  const { data, loading, error } = useTickets({ status, q, assignee, due, page })
   const pages = Math.ceil((data?.total || 0) / (data?.limit || 20))
-  const filtered = Boolean(assignee || overdue || status || q.trim())
+  const filtered = Boolean(assignee || due || status || q.trim())
 
   return (
     <section className="tickets">
@@ -57,6 +57,7 @@ export default function TicketListPage() {
         <h1>Danh sách phiếu {data && !error && <span className="result-count">{data.total}</span>}</h1>
         <Link to="/tickets/new" state={{ filters: state }} className="btn"><Plus />Tạo phiếu mới</Link>
       </div>
+      <Deadlines selected={due} onSelect={due => update({ due })} />
       <div className="ticket-panel">
         <div className="status-filters" role="group" aria-label="Lọc theo trạng thái">
           {filters.map(([value, label]) => (
@@ -72,11 +73,10 @@ export default function TicketListPage() {
               <option key={value} value={value}>{label}</option>
             ))}
           </select></label>
-          {filtered && <button className="secondary" onClick={() => update({ status: '', q: '', assignee: '', overdue: false })}>Xóa lọc</button>}
+          {filtered && <button className="secondary" onClick={() => update({ status: '', q: '', assignee: '', due: '' })}>Xóa lọc</button>}
         </div>
         <div className="work-filters">
           <Team filter value={assignee} onChange={e => update({ assignee: e.target.value })} />
-          <label className="inline"><input type="checkbox" checked={overdue} onChange={e => update({ overdue: e.target.checked })} />Quá hạn</label>
         </div>
         {error ? <p className="error" role="alert">{error}</p> : (
           <div aria-busy={loading}>
