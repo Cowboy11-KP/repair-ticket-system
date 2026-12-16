@@ -1,0 +1,25 @@
+.notifications { position: relative; }
+.notifications b {
+  position: absolute; right: 0; top: 0; padding: 2px 5px; border-radius: 12px;
+  background: var(--action); color: white; font-size: 11px; line-height: 1.25;
+}
+.desk dialog.inbox {
+  margin: 0 0 0 auto; width: min(100vw, 400px); max-width: 100vw;
+  background: var(--panel); color: var(--ink); animation: none;
+}
+.inbox-inner { padding: 20px; min-height: 100%; }
+.inbox-inner h2 { margin: 0; }
+.inbox-inner > button { margin-bottom: 12px; }
+.inbox-row {
+  display: grid; position: relative; gap: 4px; border-top: 1px solid var(--border);
+  padding: 15px 8px 15px 20px; text-decoration: none; color: var(--ink);
+}
+.inbox-row:hover { background: var(--bg); }
+.inbox-row small { font-size: 13px; color: var(--muted); }
+.inbox-row[data-new=true]::before {
+  content: ''; position: absolute; top: 22px; left: 4px; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--accent);
+}
+@media (max-width: 380px) {
+  .work > header > span { font-size: 12px; }
+}

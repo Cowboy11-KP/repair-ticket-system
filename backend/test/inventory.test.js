@@ -7,7 +7,7 @@ const { resolve } = require('node:path');
 const mysql = require('mysql2/promise');
 
 // Opt in with RUN_INVENTORY_DB=1. Never connect to the application's database.
-test('MySQL inventory, warranty and delivered margins', { skip: process.env.RUN_INVENTORY_DB !== '1' }, async t => {
+test('MySQL inventory, warranty, margins, online decisions and reminders', { skip: process.env.RUN_INVENTORY_DB !== '1' }, async t => {
   const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
   const password = randomUUID();
   const id = docker('run', '--rm', '-d', '-p', '127.0.0.1::3306',
@@ -77,4 +77,58 @@ test('MySQL inventory, warranty and delivered margins', { skip: process.env.RUN_
   assert.equal(report.per_week.at(-1).profit, 350);
   const [[stock]] = await conn.query('SELECT available FROM part_lots');
   assert.equal(stock.available, 1);
+
+  const { decide, timeline } = require('../src/utils/customerDecision');
+  const notifications = require('../src/utils/notifications');
+  await terms(conn, { id: 1, status: 'delivered' }, { warranty_days: 5, other_cost: 50 });
+  await conn.query(`INSERT INTO tickets(code,customer_name,customer_phone,phone_last4,device_type,issue_description,created_by,status,due_date)
+    VALUES ('RT-22222222','QA','0900000000','0000','PC','Test',1,'awaiting_approval',DATE(UTC_TIMESTAMP()+INTERVAL 7 HOUR));
+    INSERT INTO quotes(ticket_id,items,discount,total,decision,created_by) VALUES(2,'[]',0,500,'pending',1)`);
+  const payload = { code: 'RT-22222222', phone: '0900000000', quote_id: 2, decision: 'approved' };
+  async function respond(body) {
+    const c = await pool.getConnection();
+    try {
+      await c.beginTransaction();
+      const status = await decide(c, body);
+      if (status === 200) await c.commit();
+      else await c.rollback();
+      return status;
+    } finally { c.release(); }
+  }
+  assert.equal(await respond({ ...payload, phone: '0901000000' }), 404);
+  assert.equal(await respond({ ...payload, quote_id: 1 }), 409);
+  const replies = await Promise.all([respond(payload), respond(payload)]);
+  assert.deepEqual(replies.sort(), [200, 409]);
+  const [quotes] = await conn.query('SELECT * FROM quotes WHERE ticket_id=2');
+  assert.equal(timeline([], quotes)[0].to_status, 'repairing');
+  assert.deepEqual((await notifications(pool)).map(row => row.kind), ['approved','today','warranty']);
+  const [[updated]] = await conn.query('SELECT status,deposit FROM tickets WHERE id=2');
+  assert.equal(updated.status, 'repairing');
+  assert.equal(updated.deposit, 0);
+
+  const app = require('express')();
+  app.use(require('express').json());
+  app.use('/api/track', require('../src/routes/track'));
+  const server = app.listen(0, '127.0.0.1');
+  await require('node:events').once(server, 'listening');
+  t.after(() => server.close());
+  function post(path, body) {
+    return fetch('http://127.0.0.1:' + server.address().port + '/api/track' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+  }
+  await conn.query(`INSERT INTO tickets(code,customer_name,customer_phone,phone_last4,device_type,issue_description,created_by,status)
+    VALUES ('RT-33333333','QA','0900000000','0000','PC','Test',1,'awaiting_approval');
+    INSERT INTO quotes(ticket_id,items,discount,total,decision,created_by) VALUES(3,'[]',0,750,'pending',1)`);
+  const lookup = { code: 'RT-33333333', phone_last4: '0000' };
+  const initial = await (await post('', lookup)).json();
+  assert.equal(initial.quote.total, 750);
+  assert.equal(initial.quote.decision, 'pending');
+  const choice = { ...payload, code: lookup.code, quote_id: 3, decision: 'rejected' };
+  assert.equal((await post('/decision', choice)).status, 200);
+  assert.equal((await post('/decision', choice)).status, 409);
+  const final = await (await post('', lookup)).json();
+  assert.equal(final.status, 'cancelled');
+  assert.equal(final.quote.decision, 'rejected');
+  assert.equal(final.history.at(-1).changed_by, 'Khách hàng');
 });

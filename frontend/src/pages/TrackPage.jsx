@@ -1,6 +1,8 @@
 import Portal from '../components/Portal.jsx'
 import { Search } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import CustomerQuote from '../components/CustomerQuote.jsx'
+import './tracking.css'
 import { Link } from 'react-router-dom'
 import { trackTicket } from '../services/trackService.js'
 import { STATUS_LABELS } from '../constants.js'
@@ -17,6 +19,33 @@ export default function TrackPage() {
   const [submitting, setSubmitting] = useState(false)
   const [fields, setFields] = useState({})
   const request = useRef(0)
+  const [notice, setNotice] = useState('')
+  const [watch, setWatch] = useState(false)
+  const refresh = useCallback(async (message = '') => {
+    const id = ++request.current
+    if (message) setNotice(message)
+    try {
+      const next = await trackTicket(code, last4)
+      if (id !== request.current) return
+      if (!message && JSON.stringify(next) !== JSON.stringify(result)) {
+        setNotice('Phiếu có cập nhật mới. ' + STATUS_LABELS[next.status])
+      } else if (!message) setNotice('Đã kiểm tra, chưa có thay đổi.')
+      setResult(next)
+    } catch {
+      if (id === request.current) {
+        setWatch(false)
+        setNotice(message + ' Không tải được dữ liệu mới. Vui lòng tra cứu lại.')
+      }
+    }
+  }, [code, last4, result])
+
+  useEffect(() => {
+    if (!watch || !result) return
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh()
+    }, 120000)
+    return () => clearInterval(timer)
+  }, [watch, result, refresh])
 
   function updateField(name, value) {
     if (name === 'code') setCode(value)
@@ -24,6 +53,8 @@ export default function TrackPage() {
     request.current++
     setSubmitting(false)
     setResult(null)
+    setNotice('')
+    setWatch(false)
     setError('')
     setFields(previous => ({ ...previous, [name]: '' }))
   }
@@ -38,6 +69,7 @@ export default function TrackPage() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    setNotice('')
     setError('')
     setResult(null)
     const errors = {}
@@ -119,7 +151,7 @@ export default function TrackPage() {
       </form>
 
       {result && (
-        <div className="card result" role="status">
+        <div className="card result">
           <div className="page-head">
             <h2>{result.code}</h2>
             <span className="state" data-status={result.status}>{STATUS_LABELS[result.status] || result.status}</span>
@@ -132,7 +164,15 @@ export default function TrackPage() {
             Cập nhật lần cuối: {formatDateTime(result.updated_at)}
           </p>
 
+          {result.due_date && !['delivered', 'cancelled'].includes(result.status) &&
+            <p>Hẹn trả máy <strong>{result.due_date.split('-').reverse().join('/')}</strong></p>}
           {result.warranty && <p><strong>{warrantyLabel(result.warranty)}</strong></p>}
+          <div className="tracking-tools">
+            <label className="inline"><input type="checkbox" checked={watch} onChange={e => setWatch(e.target.checked)} />Theo dõi mỗi 2 phút khi mở trang</label>
+            <button className="secondary" onClick={() => refresh()}>Cập nhật</button>
+          </div>
+          <p role="status" className="tracking-notice">{notice}</p>
+          {result.quote && <CustomerQuote key={result.code + result.quote.id} ticket={result} refresh={refresh} />}
           <h3>Tiến độ</h3>
           <ol className="timeline">
             {result.history.map((h, i) => (

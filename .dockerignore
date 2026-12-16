@@ -3,5 +3,7 @@
 **/dist
 .git
 .env
+backups
+.playwright-mcp
 docs
 *.md

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getTicket } from '../services/ticketService.js'
+import { useLocation } from 'react-router-dom'
 
 // Lay chi tiet mot phieu. Goi reload() sau khi doi trang thai de tai lai du lieu.
 export function useTicket(id) {
+  const { key } = useLocation()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -28,7 +30,7 @@ export function useTicket(id) {
     return () => {
       cancelled = true
     }
-  }, [id, version])
+  }, [id, version, key])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
 

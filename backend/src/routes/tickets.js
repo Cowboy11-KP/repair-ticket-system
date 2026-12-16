@@ -10,7 +10,12 @@ const router = express.Router();
 // Moi route phieu deu yeu cau dang nhap (staff va owner)
 const workshop = require('./workshop');
 const inventory = require('./inventory');
+const { timeline } = require('../utils/customerDecision');
+const notifications = require('../utils/notifications');
 router.use(requireAuth);
+router.get('/notifications', async (req, res) => {
+  res.set('Cache-Control', 'no-store').json(await notifications(pool));
+});
 router.use(workshop.router);
 
 // POST /api/tickets: tao phieu moi
@@ -185,7 +190,7 @@ router.get('/:id', async (req, res) => {
     res.json({
       ticket: { ...rows[0], warranty: rows[0].status === 'cancelled' ? null : await inventory.warranty(id) }, quotes,
       usage: await inventory.usage(id, req.user.role === 'owner'),
-      history,
+      history: timeline(history, quotes),
       allowed_next: TRANSITIONS[rows[0].status] || [],
     });
   } catch (err) {

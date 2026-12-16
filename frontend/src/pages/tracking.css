@@ -1,0 +1,15 @@
+.tracking-tools, .response-actions, .price-line {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.tracking-tools { margin: 16px 0 8px; }
+.tracking-tools .inline { flex: 1 1 170px; display: flex; align-items: center; font-weight: 500; font-size: 14px; }
+.tracking-tools input[type=checkbox] { flex: none; width: 18px; height: 18px; }
+.tracking-notice { color: var(--accent); font-weight: 600; }
+.customer-quote { margin: 18px 0; padding-block: 12px; border-block: 1px solid var(--border); }
+.customer-quote h3 { margin: 0 0 12px; }
+.price-line { margin-bottom: 12px; overflow-wrap: anywhere; }
+.price-line small { display: block; color: var(--muted); }
+.price-line strong { font-variant-numeric: tabular-nums; }
+.price-line.total { color: var(--accent); font-size: 17px; border-top: 1px dashed var(--border); padding-top: 12px; }
+.response-actions button { flex: 1 1 auto; }
+.customer-quote form { margin: 16px 0 4px; gap: 12px; }

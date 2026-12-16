@@ -16,6 +16,13 @@ RepairDesk chạy bằng Docker Desktop trên Windows và dùng Cloudflare Tunne
 
 ![Thống kê phiếu của chủ tiệm](docs/images/stats.png)
 
+## RepairDesk v1.7
+
+- Trang **Tra cứu** hiển thị ngày hẹn, báo giá và thời hạn bảo hành. Khách có thể cập nhật thủ công hoặc bật theo dõi mỗi 2 phút khi trang đang hiển thị. Thông báo chỉ xuất hiện trong ứng dụng.
+- Khách nhập đủ số điện thoại đã đăng ký để đồng ý hoặc từ chối báo giá đang chờ. Đồng ý chuyển phiếu sang đang sửa và giữ nguyên tiền cọc. Xác nhận từ chối sẽ hủy phiếu. Khi báo giá thay đổi, khách cần xem lại phiên bản mới.
+- Biểu tượng chuông mở danh sách tối đa 50 thông báo ưu tiên, gồm phản hồi trực tuyến trong 7 ngày qua, phiếu quá hạn, hẹn hôm nay hoặc ngày mai và bảo hành sắp hết trong 7 ngày tới. Trạng thái đã đọc lưu riêng theo tài khoản trên trình duyệt.
+- Dùng cấu trúc dữ liệu v1.6. Xem [hướng dẫn vận hành](docs/runbook.md#phản-hồi-báo-giá-v17).
+
 ## RepairDesk v1.6
 
 Với cơ sở dữ liệu đang dùng, [nâng cấp kho và bảo hành](docs/runbook.md#nâng-cấp-lên-v16) trước khi chạy backend mới.

@@ -1,4 +1,5 @@
 import ThemeButton from './ThemeButton.jsx'
+import Notifications from './Notifications.jsx'
 import { Package } from 'lucide-react'
 import Brand from './Brand.jsx'
 import { useRef, useState } from 'react'
@@ -69,6 +70,7 @@ export default function Layout() {
             <CalendarDays aria-hidden="true" />
             {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
           </time>
+          <Notifications />
           <ThemeButton />
         </header>
         <main id="content" tabIndex={-1}><Outlet /></main>

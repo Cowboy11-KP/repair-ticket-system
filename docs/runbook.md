@@ -13,6 +13,16 @@ Tham khảo [tài liệu Cloudflare Tunnel](https://developers.cloudflare.com/cl
 
 Sau khi cập nhật, kiểm tra localhost và tên miền riêng biệt. Nếu localhost hoạt động nhưng tên miền không vào được, kiểm tra trạng thái connector trong Cloudflare và địa chỉ đích ở bảng trên. Truy cập /track qua HTTPS trên điện thoại ngoài Wi-Fi cửa hàng. Mở giao diện nhân viên bằng tên miền khi in QR cho khách.
 
+## Phản hồi báo giá v1.7
+
+Hoàn tất nâng cấp v1.6 trước khi chạy ứng dụng mới. Phiên bản v1.7 không yêu cầu thêm bảng. Dùng `docker compose up -d --build --no-deps --wait backend web` khi MySQL đã sẵn sàng. Kiểm tra `/api/health`, trang tra cứu và biểu tượng chuông.
+
+Khách dùng mã phiếu và 4 số cuối để xem tiến độ, sau đó nhập số điện thoại đầy đủ khi xác nhận. Bước này đối chiếu số đã đăng ký, không gửi OTP. Khách muốn điều chỉnh giá cần liên hệ cửa hàng trước khi từ chối. Nhân viên kiểm tra tiền cọc và linh kiện đã xuất khi phiếu bị hủy.
+
+Phản hồi trực tuyến lưu trong `quotes` với thời điểm quyết định và `decided_by` trống. API ghép phản hồi vào lịch sử hiển thị. Phiên bản báo giá đã thay thế không nhận được phản hồi mới. Khi xuất dữ liệu trực tiếp từ MySQL cần đọc cả `quotes` và `ticket_history`.
+
+Thông báo nội bộ làm mới sau mỗi phút khi tab đang hiển thị và ngay khi mở danh sách. Khách cần mở trang tra cứu và bật theo dõi để nhận cập nhật trong trang. Không gửi SMS, email hay thông báo hệ điều hành.
+
 ## Nâng cấp lên v1.6
 
 Với bản v1.5 đang chạy, sao lưu cơ sở dữ liệu và tạm dừng ghi dữ liệu. Nếu dùng bản cũ hơn, hoàn tất các bước nâng cấp v1.3 và tài khoản bên dưới trước. Chạy từ thư mục gốc bằng PowerShell với dịch vụ `db` đang chạy.
