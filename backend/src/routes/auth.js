@@ -36,7 +36,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 
   try {
     const [rows] = await pool.execute(
-      'SELECT id, username, password_hash, role FROM users WHERE username = ? AND is_active = 1',
+      'SELECT id, username, password_hash, role, session_version FROM users WHERE username = ? AND is_active = 1',
       [username]
     );
     const user = rows[0];
@@ -52,7 +52,7 @@ router.post('/login', loginLimiter, async (req, res) => {
     }
 
     const token = jwt.sign(
-      { username: user.username, role: user.role },
+      { username: user.username, role: user.role, version: user.session_version },
       process.env.SESSION_SECRET,
       {
         subject: String(user.id),

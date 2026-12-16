@@ -1,19 +1,46 @@
 # Vận hành RepairDesk
 
-## Nghiệm thu độc lập
+## Docker Desktop và Cloudflare Tunnel
 
-Yêu cầu Node.js 22.12 trở lên, npm, Chrome, Docker Compose v2 với Linux containers và Bash có gzip. Trên Windows dùng Git Bash tại vị trí cài đặt mặc định. Từ thư mục gốc, cài thư viện khi thiết lập lần đầu hoặc khi lockfile đổi.
+Chạy Docker Desktop ở chế độ Linux containers, bật tự khởi động khi đăng nhập Windows. Đặt WEB_PORT=127.0.0.1:8080 và dùng NODE_ENV=production khi phục vụ HTTPS. Chỉ dùng một connector cho cấu hình đã chọn.
 
-```sh
-npm ci --prefix frontend
-npm ci --prefix tests
-npm --prefix tests test
-npm --prefix tests run test:e2e
+| Nơi chạy cloudflared | Đích HTTP trong Cloudflare | Cách vận hành |
+|---|---|---|
+| Trên Windows | http://127.0.0.1:8080 | Giữ dịch vụ hiện tại và chạy docker compose up -d --wait |
+| Profile tunnel trong Compose | http://web:80 | Đặt TUNNEL_TOKEN trong .env rồi chạy docker compose --profile tunnel up -d --wait |
+
+Tham khảo [tài liệu Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/) và [phiên bản connector đã ghim](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.0). Chỉ bật profile khi có tunnel tương ứng. Không đưa token, log kết nối hay tệp .env vào Git. Nếu đã chạy connector ngoài Compose, việc không thấy cloudflared trong danh sách Compose chưa đủ để kết luận mất kết nối.
+
+Sau khi cập nhật, kiểm tra localhost và tên miền riêng biệt. Nếu localhost hoạt động nhưng tên miền không vào được, kiểm tra trạng thái connector trong Cloudflare và địa chỉ đích ở bảng trên. Truy cập /track qua HTTPS trên điện thoại ngoài Wi-Fi cửa hàng. Mở giao diện nhân viên bằng tên miền khi in QR cho khách.
+
+## Nâng cấp tài khoản sau v1.3
+
+Database cài mới có sẵn users.session_version. Với database cũ, sao lưu trước. Kiểm tra cột và chỉ chạy lệnh ALTER một lần nếu chưa có. Các lệnh dưới đây dùng Git Bash tại gốc dự án.
+
+```bash
+bash scripts/backup.sh
+echo "SHOW COLUMNS FROM users LIKE 'session_version';" | docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot $MYSQL_DATABASE'
+# Chỉ chạy dòng sau nếu truy vấn thành công và không trả dòng nào
+docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot $MYSQL_DATABASE' < db/upgrade-sessions.sql
+docker compose up -d --build --wait --no-deps backend web
 ```
 
-Lệnh cuối build backend, khởi động MySQL 8.4 trong bộ nhớ và chạy frontend qua Vite trên loopback. Chrome chạy nền bằng Playwright Core, không cần Python. Mỗi lần chạy sinh tên Compose riêng bắt đầu bằng `repairqa`, dùng tài khoản mẫu và thư mục tạm riêng. Quá trình kết thúc sẽ dừng dịch vụ thử và xóa thư mục tạm. Không dùng môi trường này làm nơi lưu dữ liệu.
+## Lịch Windows
 
-Nếu bị ngắt giữa chừng, đối chiếu tên in ở dòng `Isolated project` với `docker compose ls`. Chỉ dọn project thử đúng tên sau khi xác nhận. Không dừng stack cửa hàng để xử lý lỗi kiểm thử.
+Chạy từ gốc dự án trong PowerShell bằng tài khoản đang dùng Docker Desktop và Git for Windows. Chế độ Install đăng ký hai tác vụ chạy với quyền người dùng khi đăng nhập. Kiểm tra trước khi cài để tránh trùng lịch.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/maintenance.ps1 -Mode Backup
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/maintenance.ps1 -Mode Check
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File scripts/maintenance.ps1 -Mode Install
+Get-ScheduledTask -TaskName 'RepairDesk-*' | Get-ScheduledTaskInfo
+```
+
+RepairDesk-Backup chạy 19 giờ địa phương, giữ bản repairdesk-daily trong 7 ngày. RepairDesk-Check chạy mỗi 5 phút, kiểm tra đường web tới MySQL và tuổi bản sao không quá 26 giờ. Khi có lỗi, xem backups/maintenance.log và thông báo tại máy. Cảnh báo cùng loại lặp lại tối đa mỗi giờ. Có thể tạm dừng từng tác vụ trong Task Scheduler. Lịch phụ thuộc Windows, phiên người dùng và Docker Desktop. Kiểm tra này không xác nhận được tên miền công khai.
+
+## Nghiệm thu
+
+Chạy npm --prefix frontend run lint và npm --prefix frontend run build. Trên dữ liệu thử riêng, kiểm tra tạo phiếu, phân công, báo giá, nhận cọc, giao máy, tra cứu, thống kê và đổi mật khẩu. Không dùng tài khoản cửa hàng cho diễn tập.
 
 ## Kiểm tra đầu ca
 
@@ -31,7 +58,7 @@ Nếu bị ngắt giữa chừng, đối chiếu tên in ở dòng `Isolated pro
 
 ## Nhật ký và trách nhiệm
 
-Ghi ngày giờ có múi giờ, người phụ trách, mã lần sao lưu, nơi lưu đã duyệt, số dòng theo từng bảng, thời gian phục hồi, chênh lệch và xử lý. Trước khi vận hành thật, chủ tiệm cần chỉ định người nhận cảnh báo, thời gian gián đoạn tối đa, mức dữ liệu được phép mất, lịch chạy, chu kỳ thử lại và thời hạn lưu. Chưa kích hoạt lịch hay chuyển dữ liệu ra ngoài máy.
+Ghi ngày giờ có múi giờ, người phụ trách, mã lần sao lưu, nơi lưu đã duyệt, số dòng theo từng bảng, thời gian phục hồi, chênh lệch và xử lý. Trước khi vận hành thật, chủ tiệm cần chỉ định người nhận cảnh báo, thời gian gián đoạn tối đa, mức dữ liệu được phép mất, lịch chạy, chu kỳ thử lại và thời hạn lưu. Chưa chuyển dữ liệu ra ngoài máy.
 
 ## Nâng cấp lên v1.3
 
@@ -42,6 +69,7 @@ set -e
 docker compose build backend web
 BACKUP_PREFIX=before-v13 bash scripts/backup.sh
 docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot $MYSQL_DATABASE' < db/upgrade-v13.sql
+docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot $MYSQL_DATABASE' < db/upgrade-sessions.sql
 docker compose up -d --wait --no-deps backend web
 curl -f http://localhost:8080/api/health
 ```

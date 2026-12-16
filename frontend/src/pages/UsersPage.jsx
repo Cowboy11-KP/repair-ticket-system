@@ -1,3 +1,5 @@
+import { useAuth } from '../hooks/useAuth.js'
+import { api } from '../services/apiClient.js'
 import { useState } from 'react'
 import { UserPlus } from 'lucide-react'
 import { useUsers } from '../hooks/useUsers.js'
@@ -150,6 +152,37 @@ function UserRow({ user, onChanged }) {
   )
 }
 
+function OwnerPassword() {
+  const { logout } = useAuth()
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  async function save(event) {
+    event.preventDefault()
+    const { current, password, confirm } = Object.fromEntries(new FormData(event.currentTarget))
+    if (password !== confirm) return setError('Hai lần nhập mật khẩu mới chưa khớp')
+    setError('')
+    setBusy(true)
+    try {
+      await api('/api/users/me/password', { method: 'PATCH', body: { current, password } })
+      await logout()
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+  return <details className="card owner-password">
+    <summary>Đổi mật khẩu của tôi</summary>
+    <p>Đổi mật khẩu sẽ đăng xuất tài khoản này trên mọi thiết bị.</p>
+    <form onSubmit={save}>
+      <label>Mật khẩu hiện tại<input required type="password" autoComplete="current-password" name="current" /></label>
+      <label>Mật khẩu mới (ít nhất 10 ký tự)<input required minLength={10} type="password" autoComplete="new-password" name="password" /></label>
+      <label>Nhập lại mật khẩu mới<input required type="password" autoComplete="new-password" name="confirm" /></label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button disabled={busy}>Đổi mật khẩu và đăng xuất</button>
+    </form>
+  </details>
+}
+
 export default function UsersPage() {
   const { data, loading, error, reload } = useUsers()
 
@@ -157,6 +190,7 @@ export default function UsersPage() {
     <div className="users">
       <h1>Quản lý tài khoản</h1>
 
+      <OwnerPassword />
       <CreateUserForm onCreated={reload} />
 
       {error && <p role="alert" className="error">{error}</p>}

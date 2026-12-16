@@ -1,116 +1,60 @@
-# Nhật ký tiến trình: repair-ticket-system
+# RepairDesk · Tiến độ đến 16/12/2026
 
-Cập nhật lần cuối: 04/12/2026
+Ứng dụng v1.3 chạy trên máy Windows của cửa hàng với Docker Desktop. Cloudflare Tunnel là đường truy cập từ Internet. Phương án này tận dụng máy đang có, tránh chi phí thuê máy chủ. Khi máy ngủ, mất điện, mất mạng hoặc Docker dừng, dịch vụ công khai cũng gián đoạn.
 
-Cách dùng: cuối mỗi buổi làm, đánh dấu `[x]` cho việc đã xong, ghi thêm vào mục "Sự cố và cách xử lý" nếu gặp lỗi, rồi commit file này cùng code.
+## Trạng thái theo giai đoạn
 
-## Tổng quan 30 ngày (01/12 đến 30/12)
+| Mốc | Công việc | Kết quả |
+|---|---|---|
+| 01–07/12 | Nền tảng | Hoàn thành đăng nhập, phân quyền, phiếu và tra cứu |
+| 08–14/12 | Nghiệp vụ | Hoàn thành quản lý nhân viên, thống kê và in phiếu |
+| 15–16/12 | v1.1 đến v1.3 | Đã chạy Docker và nâng cấp từ ba bảng lên bốn bảng |
+| 16–21/12 | Vận hành Windows và Cloudflare | Lịch Windows đã chạy, chờ xác nhận đường công khai |
+| 22–28/12 | Giám sát và khôi phục | Đã có kiểm tra nội bộ, cần kiểm tra từ bên ngoài và bản sao ngoài máy |
+| 29–30/12 | Nghiệm thu thực tế | Chờ thử máy in, điện thoại và cập nhật hồ sơ cá nhân |
 
-| Giai đoạn | Thời gian | Nội dung chính | Trạng thái |
-|---|---|---|---|
-| 1. Nền tảng | 01 đến 07/12 | Code web chạy local, đăng nhập, tạo phiếu, đổi trạng thái | Đang làm (đi trước lịch) |
-| 2. Chức năng | 08 đến 14/12 | Phân quyền, tra cứu của khách, in phiếu. Mốc: bắt đầu nộp hồ sơ | Đang làm (đi trước lịch) |
-| 3. Vận hành | 15 đến 21/12 | Deploy lên VM, HTTPS, backup, thử khôi phục, Docker Compose | Đang làm (đi trước lịch) |
-| 4. Giám sát | 22 đến 28/12 | Uptime Kuma, runbook, sơ đồ, thống kê, README đầy đủ | Chưa bắt đầu |
-| 5. Dự phòng | 29 đến 30/12 | Sửa lỗi, cập nhật CV bản cuối | Chưa bắt đầu |
+## Đã đối chiếu với mã và chạy thử
 
-Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nhân, rồi mới đưa lên server.
+- [x] Không còn cookies.txt ở gốc dự án. Git bỏ qua cookies*.txt, .env và backups/.
+- [x] Tài khoản chủ tiệm và nhân viên, quản lý nhân viên, phân quyền, tra cứu mã phiếu với bốn số cuối điện thoại.
+- [x] v1.1 bổ sung thông tin thiết bị, ảnh nội bộ, ghi chú, phân công, lịch hẹn, ưu tiên và lọc quá hạn.
+- [x] v1.2 bổ sung báo giá nhiều phiên bản, tiền cọc, phản hồi của khách, kiểm tra sau sửa và bàn giao.
+- [x] v1.3 bổ sung hồ sơ khách theo tên và điện thoại, nhóm máy theo serial, nhận lại thiết bị, in phiếu, tem và báo giá. Đã kiểm tra bản xem trước và điền mã bằng URL.
+- [x] MySQL 8.4 trong Docker lưu users, tickets, ticket_history, quotes. Khi nâng cấp v1.3 số phiếu trước và sau đều là 5.
+- [x] Khôi phục thử bản sao dữ liệu mẫu, khớp số dòng ở 4 bảng gồm 2 người dùng, 2 phiếu, 17 dòng lịch sử và 3 báo giá. Chưa đối chiếu từng trường.
+- [x] Playwright và MySQL riêng kiểm tra thống kê của chủ tiệm, 9 trạng thái và 8 tuần. [Ảnh minh họa](../README.md#ảnh-giao-diện) dùng dữ liệu mẫu.
+- [x] Chủ tiệm tự đổi mật khẩu tại Tài khoản. Đổi, đặt lại mật khẩu hoặc khóa tài khoản tăng phiên bản đăng nhập. Đã thử đổi, đặt lại và đăng nhập lại bằng tài khoản mẫu.
 
-## Nhật ký theo ngày
+## Vận hành và các việc còn lại
 
-### 01/12: Phân tích và khởi tạo
+- [x] Cấu hình Compose cho Cloudflare Tunnel qua profile tunnel, ghim cloudflared 2026.12.0 và bổ sung mẫu biến môi trường.
+- [x] Bổ sung giới hạn tần suất tại Nginx cho đăng nhập và tra cứu. Healthcheck web gọi qua Nginx đến API và MySQL.
+- [x] Windows Task Scheduler đã đăng ký RepairDesk-Backup lúc 19 giờ và RepairDesk-Check mỗi 5 phút. Cả hai trả mã 0 ngày 16/12. Đã chạy thử sao lưu bằng Task Scheduler và xác nhận lượt giám sát tự động lúc 19:14. Cả ba dịch vụ Docker đều healthy. Xem [runbook](runbook.md).
+- [ ] Xác nhận tên miền HTTPS, đường dẫn /track, /api/health và quét QR từ điện thoại dùng mạng di động. Kiểm tra cách chuyển IP trên connector đang dùng. Nhiều khách có thể dùng chung hạn mức nếu ứng dụng chỉ thấy IP của connector.
+- [ ] Đối chiếu bản sao sau lượt 19 giờ ngày 17/12. Thử lại sau khi khởi động Windows và Docker Desktop.
+- [ ] Chủ tiệm chọn nơi lưu ngoài máy và người nhận cảnh báo. Diễn tập khôi phục ở môi trường riêng, đối chiếu ảnh, lịch sử và số tiền.
+- [ ] Bổ sung giám sát từ một thiết bị độc lập để phát hiện máy cửa hàng mất điện hoặc mất mạng. Chưa cài thêm dịch vụ giám sát trả phí.
+- [ ] In thử trên giấy A5 và tem thật. Chủ dự án quyết định cập nhật CV và nộp hồ sơ.
 
-- [x] Viết file phân tích yêu cầu (chức năng, phi chức năng, dữ liệu, API, rủi ro)
-- [x] Chốt tên dự án: `repair-ticket-system`
-- [x] Tạo cấu trúc thư mục và `git init`
-- [x] Viết `db/schema.sql` (3 bảng: `users`, `tickets`, `ticket_history`)
-- [x] Tách thư mục `backend` và `frontend`
-- [x] Khởi tạo frontend bằng Vite + React, backend bằng `npm init`
-- [x] Dọn `node_modules` thừa ở thư mục gốc
+## Tóm tắt dự án dùng cho CV
 
-### 02/12: Docker, MySQL, backend, đăng nhập
+Phát triển RepairDesk cho quy trình tiếp nhận, báo giá, theo dõi sửa chữa và bàn giao thiết bị bằng React, Express và MySQL. Đóng gói bằng Docker Compose với Nginx, tự động hóa sao lưu và giám sát nội bộ trên Windows. Kiểm thử luồng nghiệp vụ bằng Playwright và diễn tập khôi phục dữ liệu mẫu.
 
-- [x] `docker-compose.yml` cho MySQL (tự nạp `schema.sql`)
-- [x] `backend/src/db/pool.js` và `backend/src/server.js`
-- [x] `/api/health` trả về `{"status":"ok","db":"connected"}`
-- [x] Script `backend/scripts/create-owner.js` (bcrypt, nhập mật khẩu ẩn)
-- [x] `POST /api/login`, `POST /api/logout`, `GET /api/me`
-- [x] Middleware `requireAuth` và `requireRole`, rate limit đăng nhập
-- [x] Kiểm tra `/api/me` bằng curl trả về tên và vai trò
-- [ ] Xóa `cookies.txt`, thêm vào `.gitignore`, commit
+## Mô hình đang sử dụng
 
-### 02/12 (tiếp): API phiếu sửa chữa
+```mermaid
+flowchart LR
+  Client[Điện thoại hoặc trình duyệt] -->|HTTPS| CF[Cloudflare]
+  CF --> Tunnel[cloudflared]
+  Tunnel --> Web[Nginx và React]
+  Local[localhost 8080] --> Web
+  Web -->|/api| API[Express]
+  API --> DB[(MySQL 8.4)]
+  Job[Windows Task Scheduler] -->|Kiểm tra| Web
+  Job -->|Sao lưu| DB
+```
 
-Đã chạy thử đủ 4 route với database thật.
-
-- [x] `POST /api/tickets`: tạo phiếu, mã `RT-XXXXXXXX` khó đoán, ghi lịch sử đầu tiên
-- [x] `GET /api/tickets`: danh sách, lọc theo trạng thái, tìm kiếm, phân trang
-- [x] `GET /api/tickets/:id`: chi tiết và lịch sử
-- [x] `PATCH /api/tickets/:id/status`: đổi trạng thái theo quy trình, trả 409 nếu không hợp lệ
-- [x] Chạy thử đủ 4 route bằng curl hoặc Thunder Client
-
-### 03 đến 05/12: Giao diện React
-
-- [x] Khung frontend: proxy, router, AuthProvider, ProtectedRoute, Layout
-- [x] Tách lớp: `services`, `hooks`, `context`, `components`, `pages`, `utils`
-- [x] Màn hình Đăng nhập
-- [x] Màn hình Danh sách phiếu (lọc, tìm kiếm)
-- [x] Màn hình Tạo phiếu
-- [x] Màn hình Chi tiết phiếu, đổi trạng thái chỉ hiện trạng thái hợp lệ
-- [x] Backend trả thêm `allowed_next` trong `GET /api/tickets/:id`
-
-### 06 đến 07/12: Chốt giai đoạn 1 (kế hoạch)
-
-- [ ] API `POST /api/track`: khớp mã phiếu và 4 số cuối, giới hạn 20 lần mỗi 15 phút, che tên, ẩn ghi chú nội bộ (đã viết, chưa chạy thử)
-- [ ] Màn hình Tra cứu của khách `/track` (đã viết, chưa chạy thử)
-- [x] Viết README hoàn chỉnh (còn thiếu ảnh chụp màn hình, thêm vào `docs/images/`)
-- [ ] Commit, đẩy lên GitHub, đánh dấu mốc `v0.1`
-
-### 08 đến 14/12: Giai đoạn 2, chức năng cho chủ tiệm (kế hoạch)
-
-- [x] Quản lý tài khoản nhân viên (chỉ `owner`): tạo, khóa, đặt lại mật khẩu
-- [ ] Thống kê cho `owner`: API `/api/stats` đã chạy thử với DB giả lập 15/15 đạt, màn hình `/stats` đã viết, chưa chạy thử với MySQL thật và trình duyệt
-- [ ] In phiếu nhận máy: trang `/tickets/:id/print` khổ A5, component `TicketSlip` đã kiểm tra render, chưa chạy thử trên trình duyệt và máy in
-- [ ] Thêm ảnh chụp màn hình vào README
-- [ ] Cập nhật CV: thêm mục Dự án (chỉ ghi những gì đã làm xong), bắt đầu nộp hồ sơ
-
-### 15 đến 21/12: Giai đoạn 3, vận hành (làm trước lịch)
-
-- [ ] Docker hóa: `backend/Dockerfile`, `nginx/Dockerfile` (build React rồi Nginx phục vụ và chuyển tiếp `/api`), `docker-compose.yml` chạy db, backend, web. Đã kiểm tra cấu hình Nginx bằng Nginx thật (15/15 đạt) và Vite build thành công, chưa chạy bằng Docker thật
-- [ ] Script `scripts/backup.sh` và `scripts/restore.sh`: đã kiểm thử 33/33 với MariaDB thật qua docker giả lập (backup, khôi phục thử, khôi phục live, backup lỗi, dump bị cắt, file hỏng, xóa file cũ). Chưa chạy với MySQL trong Docker thật, chưa lên cron, chưa sao chép ra nơi khác
-- [ ] Tạo VM, bảo mật SSH, ufw, fail2ban, cài Docker, chạy bằng Compose
-- [ ] Tên miền, HTTPS bằng Let's Encrypt
-- [ ] Giới hạn tần suất ở Nginx
-
-## Quyết định kỹ thuật
-
-| Quyết định | Lý do |
-|---|---|
-| Tách `backend` và `frontend` ngang hàng | Mỗi thư mục là một dịch vụ riêng khi dùng Docker Compose |
-| Frontend dùng React (Vite) | Hợp với nền tảng đã có, phổ biến, dễ trình bày trên CV |
-| Trạng thái phiếu lưu bằng tiếng Anh trong database | Gọn cho code, tránh lỗi dấu. Giao diện hiển thị tiếng Việt |
-| Cột `phone_last4` riêng | Trang tra cứu chỉ cần so 4 số cuối, không đọc cả số điện thoại |
-| Đăng nhập bằng JWT trong cookie HttpOnly | Đơn giản, không cần bảng phiên. Kiểm tra `is_active` mỗi request để khóa tài khoản có hiệu lực ngay |
-| Mã phiếu sinh bằng `crypto.randomInt` | Khó đoán, không dùng số tăng dần. Có ràng buộc UNIQUE và thử lại khi trùng |
-| Đổi trạng thái trong transaction, khóa dòng `FOR UPDATE` | Hai người đổi cùng lúc không đè lên nhau, luôn ghi đủ lịch sử |
-| Quy tắc chuyển trạng thái nằm trong `utils/statusFlow.js` | Một nơi duy nhất, dễ sửa và dễ kiểm thử |
-| Frontend chia lớp: `services` (gọi API), `hooks` (logic có state), `context`, `components`, `pages` | Trang chỉ lo hiển thị, đổi API hay thêm màn hình không phải sửa nhiều nơi |
-| Tra cứu của khách trả cùng một thông báo khi sai mã hoặc sai 4 số cuối | Người lạ không biết được mã phiếu có tồn tại hay không |
-| Tra cứu công khai: che tên, ẩn nội dung ghi chú nội bộ nhưng vẫn hiện các bước chuyển trạng thái | Bảo vệ dữ liệu khách, vẫn cho khách thấy đủ tiến độ |
-| API tài khoản chỉ quản lý được `staff`, owner tạo bằng script | Chủ tiệm không thể tự khóa chính mình, giảm rủi ro mất quyền quản trị |
-| Hàm kiểm tra dùng chung nằm ở `utils/validate.js` | Tránh lặp code giữa các route, mật khẩu giới hạn 72 byte vì bcrypt chỉ dùng 72 byte đầu |
-| Thống kê theo tuần tính theo giờ Việt Nam (UTC+7), tuần bắt đầu thứ Hai | Database lưu giờ UTC, nên phải đổi múi giờ khi gom nhóm. Logic tách riêng trong `utils/stats.js` để kiểm thử được |
-| Biểu đồ vẽ bằng CSS, không dùng thư viện | Dữ liệu ít, giảm phụ thuộc |
-| Phiếu in luôn nền trắng chữ đen, tách `TicketSlip` (chỉ hiển thị) khỏi trang | Không bị mất chữ khi trình duyệt ở chế độ tối, và kiểm thử render được. Không in ghi chú nội bộ |
-| Nginx là điểm vào duy nhất, backend và MySQL không mở cổng ra ngoài | Giảm bề mặt tấn công. Backend `trust proxy = 1` nên lấy đúng IP người dùng ở hop gần nhất, người dùng không giả được IP bằng header `X-Forwarded-For` để né giới hạn tần suất |
-| Backend chạy bằng user `node`, không phải root, `npm ci --omit=dev` | Image nhỏ gọn, ít quyền hạn nếu bị tấn công |
-| `depends_on` kèm healthcheck | Backend chỉ chạy khi database sẵn sàng, Nginx chỉ chạy khi backend khỏe |
-| Backup bằng `mysqldump` chạy trong container, mật khẩu lấy từ biến môi trường của container | Mật khẩu không xuất hiện trên dòng lệnh hay trong file ở máy chủ |
-| Kiểm tra file backup ngay sau khi tạo, ghi ra file `.partial` rồi mới đổi tên | Không bao giờ có file backup hỏng trông như hợp lệ |
-| Khôi phục mặc định chỉ thử vào database tạm, `--live` cần gõ YES và tự backup hiện trạng trước | Khôi phục nhầm là mất dữ liệu, nên mọi thao tác nguy hiểm đều có chốt chặn và đường lui |
-| File backup quyền 600, thư mục 700 | File chứa dữ liệu khách và mã băm mật khẩu |
-| Cấu hình đọc từ `.env`, không viết cứng | Dễ chuyển lên server, không lộ bí mật trong Git |
-| `allowPublicKeyRetrieval` bật bằng biến môi trường | Chỉ bật cho kết nối nội bộ, quyết định lại khi triển khai thật |
+Sơ đồ thể hiện hai đường vào cùng ứng dụng. Connector có thể chạy trên Windows hoặc trong Docker. [Runbook](runbook.md) phân biệt địa chỉ đích cho từng trường hợp.
 
 ## Sự cố và cách xử lý
 
@@ -138,7 +82,7 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 
 - Triệu chứng: phiếu tạo lúc 16:58 hiển thị 09:58.
 - Nguyên nhân: MySQL lưu giờ UTC, nhưng `mysql2` mặc định đọc cột `DATETIME` như giờ địa phương của máy chạy Node. Máy ở múi giờ +7 nên mỗi giờ bị hiểu sai 7 tiếng, rồi trình duyệt đổi sang giờ VN thành ra hiện đúng giờ UTC.
-- Cách xử lý: đặt `timezone: 'Z'` trong `pool.js` (đọc theo UTC), cố định MySQL ở `--default-time-zone=+00:00` trong `docker-compose.yml`, và hiển thị bằng `timeZone: 'Asia/Ho_Chi_Minh'` ở frontend. Dữ liệu cũ vẫn đúng, không cần sửa.
+- Cách xử lý: đặt `timezone: 'Z'` trong `pool.js` (đọc theo UTC), cố định MySQL ở `--default-time-zone=+00:00` trong `docker-compose.yml`, và hiển thị theo giờ địa phương của trình duyệt ở frontend. Dữ liệu cũ vẫn đúng, không cần sửa.
 - Bài học: luôn lưu giờ UTC, chuyển sang giờ địa phương ở lớp hiển thị, và đặt múi giờ tường minh ở mọi tầng thay vì dựa vào mặc định.
 
 ### Dữ liệu tiếng Việt bị lưu sai mã hóa khi nạp bằng client mặc định
@@ -147,54 +91,3 @@ Ghi chú: thứ tự thực tế là code trước, chạy thử ở máy cá nh
 - Nguyên nhân: client `mysql` dùng bộ mã hóa mặc định `latin1`, dữ liệu UTF-8 bị hiểu sai rồi lưu lại. Đọc ra bằng cùng client thì vẫn trông đúng, nên rất khó thấy nếu không nhìn nội dung dump.
 - Cách xử lý: luôn đặt `--default-character-set=utf8mb4` khi nạp hoặc đọc dữ liệu bằng client `mysql`. Script khôi phục và pool kết nối của ứng dụng đều đã đặt `utf8mb4`.
 - Bài học: kiểm tra mã hóa ở nơi dữ liệu thực sự nằm (file dump), không chỉ ở nơi hiển thị.
-
-## Lệnh hay dùng
-
-```bash
-# Database
-docker compose up -d            # bật MySQL
-docker compose ps               # xem trạng thái
-docker compose logs db          # xem log
-docker compose down             # tắt (giữ dữ liệu)
-docker compose down -v          # tắt và XÓA dữ liệu, dùng khi sửa schema
-
-# Backend
-cd backend && npm run dev
-node scripts/create-owner.js    # tạo tài khoản chủ tiệm
-
-# Frontend
-cd frontend && npm run dev
-```
-
-Lưu ý: `schema.sql` chỉ tự nạp khi volume còn trống.
-
-## Hạn chế đã biết (cập nhật)
-
-- Đặt lại mật khẩu chưa vô hiệu hóa token đăng nhập cũ (token là JWT, hết hạn sau 8 giờ). Khóa tài khoản thì có hiệu lực ngay vì mỗi request đều kiểm tra `is_active`.
-- Owner chưa tự đổi được mật khẩu của chính mình qua giao diện.
-
-## Việc làm sau (backlog)
-
-- Quản lý tài khoản nhân viên (tạo, khóa, đặt lại mật khẩu)
-- Thống kê theo trạng thái và theo tuần
-- In phiếu nhận máy
-- Ghi chú nội bộ tách khỏi lịch sử công khai khi khách tra cứu
-- Chạy ứng dụng trong Docker Compose cùng Nginx
-- Sao chép bản backup ra nơi khác (nguyên tắc nhiều bản, nhiều nơi) và cảnh báo khi backup thất bại
-- Giám sát (giai đoạn 4)
-- Đổi mật khẩu thử khi triển khai thật, dùng mật khẩu mạnh
-
-## Mẫu ghi chú cuối buổi
-
-```
-### DD/MM: tiêu đề
-
-Đã làm:
--
-
-Gặp lỗi:
--
-
-Việc tiếp theo:
--
-```

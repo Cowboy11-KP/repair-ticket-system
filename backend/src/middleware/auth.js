@@ -20,11 +20,11 @@ async function requireAuth(req, res, next) {
 
   try {
     const [rows] = await pool.execute(
-      'SELECT id, username, role FROM users WHERE id = ? AND is_active = 1',
-      [payload.sub]
+      'SELECT id, username, role FROM users WHERE id = ? AND is_active = 1 AND session_version = ?',
+      [payload.sub, payload.version ?? 0]
     );
     if (rows.length === 0) {
-      return res.status(401).json({ error: 'Tai khoan khong con hoat dong' });
+      return res.status(401).json({ error: 'Phiên đã hết hạn, vui lòng đăng nhập lại' });
     }
     req.user = rows[0];
     next();

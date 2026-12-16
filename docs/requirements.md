@@ -9,7 +9,7 @@ Phạm vi hiện tại là tiếp nhận máy, theo dõi sửa chữa và bàn g
 | NV03 | Nhân viên và chủ tiệm | Chỉ chọn được bước tiếp theo được phép. Mỗi lần lưu thành công thêm đúng một dòng lịch sử. Khi dữ liệu thay đổi đồng thời, thông báo và tải lại trước khi chọn tiếp. |
 | NV04 | Khách | Tra cứu bằng mã và bốn chữ số cuối. Thấy tên đã che, thiết bị, tiến độ và ghi chú công khai. Không hiển thị số điện thoại, người thao tác hoặc nội dung nội bộ. |
 | NV05 | Nhân viên và chủ tiệm | Phiếu nhận máy A5 ghi thông tin bàn giao, cách tra cứu và chỗ ký. Khi in phải ẩn các điều khiển. |
-| NV06 | Chủ tiệm | Tạo, khóa, mở khóa và đặt lại mật khẩu nhân viên. Khóa tài khoản không làm mất lịch sử phiếu. |
+| NV06 | Chủ tiệm | Tạo, khóa, mở khóa và đặt lại mật khẩu nhân viên. Khóa tài khoản không làm mất lịch sử phiếu. Chủ tiệm tự đổi mật khẩu. Đổi, đặt lại mật khẩu hoặc khóa tài khoản khiến các phiên cũ bị từ chối ở lần gọi API cần đăng nhập tiếp theo. |
 | NV07 | Chủ tiệm | Thống kê theo trạng thái và tám tuần kể cả tuần hiện tại. Mỗi tuần bắt đầu lúc 0 giờ thứ Hai tại Việt Nam. Tuần trống ghi 0. |
 | NV08 | Nhân viên và chủ tiệm | Tìm theo serial, lọc người phụ trách và quá hạn theo ngày Việt Nam. Ghi nhận thay đổi phân công và ảnh nội bộ. |
 | NV09 | Nhân viên và chủ tiệm | Lập và in từng phiên bản báo giá. Chỉ quyết định trên bản đang chờ. Tiền cọc lũy kế không vượt tổng sau giảm giá. |
@@ -38,4 +38,4 @@ Hồ sơ được tổng hợp từ các phiếu trùng tên và số điện th
 - Chủ tiệm duyệt danh sách người có quyền theo từng nhiệm vụ. Khi nhân viên nghỉ việc, đối chiếu danh sách và ghi lại quyết định thu hồi quyền.
 - Ghi chú cho khách chỉ chứa thông tin tiến độ cần thiết. Thông tin kỹ thuật nội bộ phải được đánh dấu trước khi lưu. Không dùng dữ liệu khách thật trong ảnh minh họa, log kiểm thử hoặc tài liệu công khai.
 - Tách thời hạn lưu phiếu, lịch sử, nhật ký và bản sao. Chủ tiệm duyệt mục đích lưu, thời hạn, nơi lưu và người xử lý yêu cầu sửa hoặc xóa dữ liệu. Chưa đặt lịch xóa hồ sơ tự động.
-- Trước khi triển khai, ghi nhận yêu cầu về phiên sau khi khóa hoặc đổi mật khẩu, thời gian gián đoạn cho phép và mức mất dữ liệu chấp nhận được. Đối chiếu với [báo cáo](audit/README.md) và [hướng dẫn vận hành](runbook.md).
+- Ghi nhận thời gian gián đoạn cho phép và mức mất dữ liệu chấp nhận được. Đối chiếu với [báo cáo](audit/README.md) và [hướng dẫn vận hành](runbook.md).

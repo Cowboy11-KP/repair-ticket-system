@@ -55,10 +55,30 @@ services:
       context: .
       dockerfile: nginx/Dockerfile
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_PORT:-127.0.0.1:8080}:80"
     depends_on:
       backend:
+        condition: service_healthy
+
+  # Cloudflare Tunnel: chi chay khi bat profile "tunnel":
+  #   docker compose --profile tunnel up -d
+  # Trong Cloudflare, tro "Service URL" cua ten mien ve http://web:80 (ten dich vu trong mang Compose).
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      web:
         condition: service_healthy
 
 volumes:

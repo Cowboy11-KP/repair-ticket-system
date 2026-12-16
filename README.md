@@ -6,11 +6,19 @@ Dự án cá nhân, được làm để thực hành xây dựng, bảo mật v�
 
 ## Trạng thái
 
-Giai đoạn 1 và 2 (chạy được ở máy cá nhân, đủ chức năng chính) đã hoàn thành. Giai đoạn 3 (vận hành) đang làm: hệ thống đã chạy được bằng Docker Compose và có script backup, khôi phục; chưa triển khai lên máy chủ thật. Các phần chưa làm được ghi rõ ở mục [Hạn chế đã biết](#hạn-chế-đã-biết).
+RepairDesk chạy bằng Docker Desktop trên Windows và dùng Cloudflare Tunnel để phục vụ qua tên miền. Máy cửa hàng cần có điện, Internet và Docker đang chạy. Xem [tiến độ](docs/progress.md) và [hướng dẫn vận hành](docs/runbook.md).
+
+## Ảnh giao diện
+
+Ảnh chụp từ Chrome với dữ liệu thử.
+
+![Hồ sơ khách hàng và lịch sử thiết bị](docs/images/customers.png)
+
+![Thống kê phiếu của chủ tiệm](docs/images/stats.png)
 
 ## RepairDesk v1.3
 
-Với cơ sở dữ liệu cũ, đọc [hướng dẫn nâng cấp](docs/runbook.md#nâng-cấp-lên-v13) trước khi chạy ứng dụng mới.
+Với cơ sở dữ liệu đã chạy v1.3, áp dụng [nâng cấp tài khoản](docs/runbook.md#nâng-cấp-tài-khoản-sau-v13) trước khi cập nhật backend. Với v1.0, đọc [hướng dẫn nâng cấp](docs/runbook.md#nâng-cấp-lên-v13) trước khi chạy ứng dụng mới.
 
 - v1.1 bổ sung thông tin máy, ảnh nội bộ, ghi chú riêng, phân công, ưu tiên và ngày hẹn. Có thể lọc việc của tôi, phiếu chưa phân công và phiếu quá hạn.
 - v1.2 bổ sung báo giá theo phiên bản, giảm giá, tiền cọc và kiểm tra sau sửa. Nhân viên ghi nhận phản hồi của khách trên phiếu.
@@ -51,7 +59,7 @@ Yêu cầu: Node.js (bản LTS), Docker Desktop, Git.
 **1. Lấy mã nguồn và tạo file cấu hình**
 
 ```bash
-git clone <địa chỉ repo>
+git clone https://github.com/Cowboy11-KP/repair-ticket-system.git
 cd repair-ticket-system
 cp .env.example .env
 ```
@@ -110,7 +118,7 @@ Người dùng → Nginx (cổng 8080) ─┬→ file giao diện đã build
                                 └→ /api → backend (không mở cổng ra ngoài) → MySQL
 ```
 
-Chỉ Nginx mở cổng ra máy chủ. Backend và MySQL chỉ nói chuyện với nhau trong mạng riêng của Docker Compose.
+Nginx nhận yêu cầu trên loopback cổng 8080. MySQL cũng gắn vào loopback cổng 3306 để hỗ trợ phát triển. Backend nằm trong mạng Docker. Cách chọn connector Windows hoặc Docker được mô tả trong [runbook](docs/runbook.md).
 
 Lưu ý: khi thử qua `http://localhost`, đặt `NODE_ENV=development` trong `.env` để cookie đăng nhập không có cờ `Secure`. Khi triển khai thật qua HTTPS thì đặt `production`.
 
@@ -120,7 +128,8 @@ Lưu ý: khi thử qua `http://localhost`, đặt `NODE_ENV=development` trong `
 |---|---|
 | `NODE_ENV` | `development` khi code ở máy cá nhân, `production` khi triển khai |
 | `PORT` | Cổng backend, mặc định 3000 |
-| `WEB_PORT` | Cổng Nginx mở ra máy chủ khi chạy bằng Docker Compose, mặc định 8080 |
+| `WEB_PORT` | Địa chỉ Nginx trên máy, mặc định 127.0.0.1:8080 |
+| `TUNNEL_TOKEN` | Chỉ cần khi bật profile tunnel trong Docker |
 | `DB_HOST`, `DB_PORT` | Địa chỉ MySQL. Chạy backend ngoài Docker thì `DB_HOST=127.0.0.1` |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Thông tin kết nối của ứng dụng |
 | `DB_ROOT_PASSWORD` | Mật khẩu root MySQL, chỉ dùng trong Docker Compose |
@@ -149,19 +158,10 @@ Cách `backup.sh` làm việc:
 
 - Dùng `mysqldump --single-transaction` trong container, mật khẩu lấy từ biến môi trường của chính container nên không lộ trên dòng lệnh
 - Kiểm tra file ngay sau khi tạo: gzip hợp lệ, dòng cuối là "Dump completed", có đủ các bảng theo phiên bản. Lỗi giữa chừng không để lại file hỏng
-- File quyền 600, thư mục quyền 700 vì chứa dữ liệu khách và mã băm mật khẩu
+- Script đặt quyền theo Bash. Kiểm tra thêm quyền NTFS khi dùng Windows.
 - Giữ 7 ngày, đổi bằng biến `KEEP_DAYS`
 
-Lên lịch tự động bằng cron trên máy chủ (`crontab -e`), thay đường dẫn cho đúng:
-
-```
-PATH=/usr/local/bin:/usr/bin:/bin
-0 19 * * * /đường/dẫn/repair-ticket-system/scripts/backup.sh >> /đường/dẫn/repair-ticket-system/backups/backup.log 2>&1
-```
-
-Giờ của cron là giờ hệ thống của máy chủ. Máy chủ thường chạy UTC, nên `19:00` UTC là 2 giờ sáng giờ Việt Nam. Người chạy cron phải thuộc nhóm `docker`.
-
-Một bản backup chưa từng khôi phục thử thì chưa đáng tin. Hãy chạy `scripts/restore.sh <file>` định kỳ để kiểm tra.
+[Lịch Windows](docs/runbook.md#lịch-windows) dùng Task Scheduler, Git Bash và Docker Desktop. Tác vụ sao lưu chạy lúc 19 giờ. Tác vụ giám sát kiểm tra mỗi 5 phút và báo lỗi tại máy. Thử khôi phục định kỳ ở môi trường riêng.
 
 ## API
 
@@ -179,6 +179,15 @@ Một bản backup chưa từng khôi phục thử thì chưa đáng tin. Hãy c
 | GET | `/api/users` | Chủ tiệm | Danh sách tài khoản |
 | POST | `/api/users` | Chủ tiệm | Tạo tài khoản nhân viên |
 | PATCH | `/api/users/:id` | Chủ tiệm | Khóa, mở khóa, đặt lại mật khẩu nhân viên |
+| PATCH | /api/users/me/password | Chủ tiệm | Đổi mật khẩu cá nhân |
+| GET | /api/tickets/team | Đã đăng nhập | Người phụ trách |
+| PATCH | /api/tickets/:id/plan | Đã đăng nhập | Phân công, ưu tiên, hẹn trả |
+| POST | /api/tickets/:id/notes | Đã đăng nhập | Ghi chú và ảnh |
+| GET | /api/tickets/:id/photos/:history | Đã đăng nhập | Ảnh nội bộ |
+| POST | /api/tickets/:id/quotes | Đã đăng nhập | Lập báo giá |
+| POST | /api/tickets/:id/decision | Đã đăng nhập | Quyết định và tiền cọc |
+| POST | /api/tickets/customers/search | Đã đăng nhập | Tìm khách hàng |
+| GET | /api/tickets/customers/:id | Đã đăng nhập | Lịch sử theo hồ sơ |
 | GET | `/api/stats` | Chủ tiệm | Thống kê theo trạng thái và theo tuần |
 
 ## Các biện pháp bảo mật đã áp dụng
@@ -192,10 +201,10 @@ Một bản backup chưa từng khôi phục thử thì chưa đáng tin. Hãy c
 - Tra cứu của khách trả cùng một thông báo khi sai mã hay sai 4 số cuối, che tên, ẩn nội dung ghi chú nội bộ
 - Mã phiếu sinh bằng bộ sinh số ngẫu nhiên an toàn, không dùng số tăng dần
 - Không đưa bí mật vào Git: `.env` nằm trong `.gitignore`, repo chỉ có `.env.example`
-- Khi chạy bằng Docker Compose, Nginx là cửa duy nhất ra ngoài: backend và MySQL không mở cổng ra máy chủ
+- Nginx giới hạn tần suất trên hai biểu mẫu công khai. Việc phân biệt IP từng khách qua tunnel cần được xác nhận theo cấu hình connector.
 - Backend chạy trong container bằng user không phải root
 - Nginx thêm các header `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`
-- File backup chỉ chủ sở hữu đọc được (quyền 600)
+- Trên Windows, kiểm tra quyền truy cập thư mục backups bằng NTFS.
 
 ## Cấu trúc thư mục
 
@@ -233,27 +242,8 @@ repair-ticket-system/
 - `docs/progress.md`: nhật ký tiến trình, các quyết định kỹ thuật, sự cố đã gặp và cách xử lý
 - [Báo cáo nghiệm thu](docs/audit/README.md) và [hướng dẫn kiểm thử, sao lưu, khôi phục](docs/runbook.md)
 
-## Kiểm thử tự động
-
-Từ thư mục gốc, chạy `npm --prefix tests test` để kiểm tra quy tắc chuyển trạng thái và mốc tuần. Sau khi cài các phụ thuộc theo [hướng dẫn](docs/runbook.md), dùng `npm --prefix tests run test:e2e` để kiểm thử Chrome, Express, MySQL và khôi phục thử trong môi trường riêng.
-
 ## Hạn chế đã biết
 
-Những điều chưa có, ghi rõ để không gây hiểu nhầm:
-
-- Chưa triển khai lên máy chủ thật (VM, tên miền, HTTPS): thuộc giai đoạn vận hành. Toàn bộ hệ thống đã chạy được bằng Docker Compose ở máy cá nhân
-- Đã có script backup và khôi phục, nhưng chưa lên lịch trên máy chủ thật và chưa sao chép bản backup ra nơi khác (backup nằm cùng máy với database thì chưa đủ an toàn)
-- Chưa có giám sát hay cảnh báo
-- Tài khoản chủ tiệm đầu tiên tạo bằng script, chủ tiệm chưa tự đổi được mật khẩu của chính mình qua giao diện
-- Đặt lại mật khẩu chưa vô hiệu hóa token đăng nhập cũ (token hết hạn sau 8 giờ)
-- Chưa tích hợp bộ kiểm thử tự động vào CI
-- Nginx mới thêm vài header bảo mật cơ bản, chưa có CSP và HSTS (HSTS cần HTTPS)
-
-## Lộ trình
-
-| Giai đoạn | Nội dung |
-|---|---|
-| 1 | Chạy được ở máy cá nhân: đăng nhập, phiếu, tra cứu (xong) |
-| 2 | Quản lý tài khoản, thống kê, in phiếu (xong) |
-| 3 | Triển khai lên máy chủ, HTTPS, backup tự động và khôi phục, giới hạn tần suất ở Nginx (đã xong ở máy cá nhân: Docker Compose, script backup và khôi phục) |
-| 4 | Giám sát, cảnh báo, runbook, sơ đồ kiến trúc |
+- Giám sát tại máy phụ thuộc phiên Windows và Docker. Chưa xác nhận khả năng phát hiện gián đoạn từ bên ngoài.
+- Bản sao mặc định nằm cùng máy. Cần chọn nơi lưu độc lập và kiểm tra khôi phục định kỳ.
+- Xem [tiến độ và việc tiếp theo](docs/progress.md) cùng [quy trình nghiệm thu](docs/runbook.md).

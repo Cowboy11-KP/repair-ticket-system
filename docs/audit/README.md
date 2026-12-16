@@ -4,7 +4,7 @@ Ngày 15/12/2026. Mốc mã ứng dụng `8e1a155`. Chạy Chrome với Vite, Ex
 
 ## Kết quả nghiệm thu độc lập
 
-Chạy lại theo [hướng dẫn](../runbook.md). Bộ test nằm ở [tests/acceptance.mjs](../../tests/acceptance.mjs). Các số liệu dưới đây chỉ áp dụng cho bộ dữ liệu thử.
+Báo cáo lịch sử của bản trước v1.3. Xem [quy trình hiện tại](../runbook.md). Các số liệu dưới đây chỉ áp dụng cho bộ dữ liệu thử.
 
 | Phạm vi | Bằng chứng |
 |---|---|

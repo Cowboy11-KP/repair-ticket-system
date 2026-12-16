@@ -257,3 +257,7 @@
   .stat-grid .card { padding: 14px; }
   .tickets .tools :is(input,select) { font-size: 16px; }
 }
+
+.owner-password summary { cursor: pointer; font-weight: 600; }
+.owner-password form { display: grid; gap: 14px; max-width: 460px; }
+.owner-password button { justify-self: start; }

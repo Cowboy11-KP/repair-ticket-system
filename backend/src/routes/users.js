@@ -11,6 +11,30 @@ const BCRYPT_ROUNDS = 12;
 // Chi chu tiem (owner) duoc quan ly tai khoan
 router.use(requireAuth, requireRole('owner'));
 
+const changeLimit = require('express-rate-limit')({
+  windowMs: 15 * 60 * 1000, limit: 10,
+  keyGenerator: req => String(req.user.id),
+  message: { error: 'Vui lòng thử lại sau 15 phút' },
+});
+
+router.patch('/me/password', changeLimit, async (req, res) => {
+  const { current, password } = req.body || {};
+  if (!isValidPassword(password) || typeof current !== 'string' || current === password) {
+    return res.status(400).json({ error: 'Chọn mật khẩu khác, ít nhất 10 ký tự và tối đa 72 byte' });
+  }
+  const [[account]] = await pool.execute(
+    'SELECT password_hash, session_version FROM users WHERE id=? AND is_active=1', [req.user.id]);
+  if (!account || !(await bcrypt.compare(current, account.password_hash))) {
+    return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng' });
+  }
+  const [result] = await pool.execute(
+    'UPDATE users SET password_hash=?, session_version=session_version+1 WHERE id=? AND session_version=? AND is_active=1',
+    [await bcrypt.hash(password, BCRYPT_ROUNDS), req.user.id, account.session_version]);
+  if (!result.affectedRows) return res.status(409).json({ error: 'Tài khoản đã thay đổi, hãy đăng nhập lại' });
+  res.clearCookie('token', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' });
+  res.json({ updated: true });
+});
+
 // GET /api/users: danh sach tai khoan (khong bao gio tra ve password_hash)
 router.get('/', async (req, res) => {
   try {
@@ -91,6 +115,7 @@ router.patch('/:id', async (req, res) => {
       params.push(await bcrypt.hash(password, BCRYPT_ROUNDS));
     }
 
+    if (password !== undefined || isActive === false) sets.push('session_version = session_version + 1');
     await pool.execute(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, [
       ...params,
       id,
