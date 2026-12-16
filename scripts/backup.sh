@@ -58,7 +58,7 @@ fi
 # nen khong xuat hien tren dong lenh hay trong file cua may chu.
 # --single-transaction: dump nhat quan ma khong khoa bang.
 docker compose exec -T db sh -c \
-  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers --default-character-set=utf8mb4 "$MYSQL_DATABASE"' \
+  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --hex-blob --routines --triggers --default-character-set=utf8mb4 "$MYSQL_DATABASE"' \
   | gzip > "$PARTIAL"
 
 # Kiem tra file vua tao truoc khi coi la backup hop le
@@ -71,7 +71,9 @@ if [[ "$last_line" != "-- Dump completed"* ]]; then
 fi
 
 tables="$(gzip -dc "$PARTIAL" | grep '^CREATE TABLE' || true)"
-for t in users tickets ticket_history; do
+required=(users tickets ticket_history)
+if gzip -dc "$PARTIAL" | grep -i 'mediumblob' >/dev/null; then required+=(quotes); fi
+for t in "${required[@]}"; do
   if [[ "$tables" != *"\`$t\`"* ]]; then
     log "LOI: khong thay bang $t trong file backup"
     exit 1

@@ -8,7 +8,9 @@ const { cleanString, parseId } = require('../utils/validate');
 const router = express.Router();
 
 // Moi route phieu deu yeu cau dang nhap (staff va owner)
+const workshop = require('./workshop');
 router.use(requireAuth);
+router.use(workshop.router);
 
 // POST /api/tickets: tao phieu moi
 router.post('/', async (req, res) => {
@@ -29,6 +31,7 @@ router.post('/', async (req, res) => {
   try {
     await conn.beginTransaction();
 
+    const extra = await workshop.intake(conn, body);
     let ticketId = null;
     let code = null;
     // Ma phieu co rang buoc UNIQUE, neu trung (rat hiem) thi sinh ma khac
@@ -49,17 +52,19 @@ router.post('/', async (req, res) => {
     }
     if (!ticketId) throw new Error('Khong tao duoc ma phieu');
 
+    await conn.query('UPDATE tickets SET ? WHERE id=?', [extra, ticketId]);
     await conn.execute(
       `INSERT INTO ticket_history
-         (ticket_id, from_status, to_status, note, is_internal, changed_by)
-       VALUES (?, NULL, 'received', 'Tiep nhan may', 0, ?)`,
-      [ticketId, req.user.id]
+         (ticket_id, from_status, to_status, note, is_internal, changed_by, photo)
+       VALUES (?, NULL, 'received', 'Tiếp nhận máy', 0, ?, ?)`,
+      [ticketId, req.user.id, workshop.photo(body.photo)]
     );
 
     await conn.commit();
     res.status(201).json({ id: ticketId, code, status: 'received' });
   } catch (err) {
     await conn.rollback();
+    if (err.status) return res.status(err.status).json({ error: err.message });
     console.error('Loi tao phieu:', err.message);
     res.status(500).json({ error: 'Loi may chu' });
   } finally {
@@ -68,6 +73,11 @@ router.post('/', async (req, res) => {
 });
 
 // GET /api/tickets?status=&q=&page=&limit=: danh sach, loc, tim kiem
+const OVERDUE = "due_date < DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR) AND status NOT IN ('delivered','cancelled')";
+const PLAN = `assignee_id,urgent,DATE_FORMAT(due_date,'%Y-%m-%d') AS due_date,
+  (SELECT username FROM users WHERE users.id=tickets.assignee_id) AS technician,
+  (${OVERDUE}) AS overdue`;
+
 router.get('/', async (req, res) => {
   const { status } = req.query;
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -84,11 +94,22 @@ router.get('/', async (req, res) => {
     where.push('status = ?');
     params.push(status);
   }
+  if (req.query.assignee) {
+    const who = req.query.assignee;
+    if (who === 'none') where.push('assignee_id IS NULL');
+    else {
+      const uid = who === 'me' ? req.user.id : parseId(who);
+      if (!uid) return res.sendStatus(400);
+      where.push('assignee_id = ?');
+      params.push(uid);
+    }
+  }
+  if (req.query.overdue === '1') where.push(OVERDUE);
   if (q) {
     // Escape % va _ de nguoi dung khong tu y dung ky tu dai dien
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-    where.push('(code LIKE ? OR customer_name LIKE ?)');
-    params.push(like, like);
+    where.push('(code LIKE ? OR customer_name LIKE ? OR serial_no LIKE ?)');
+    params.push(like, like, like);
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
@@ -99,9 +120,9 @@ router.get('/', async (req, res) => {
       params
     );
     const [items] = await pool.query(
-      `SELECT id, code, customer_name, device_type, status, created_at, updated_at
+      `SELECT ${PLAN}, id, code, customer_name, device_type, status, created_at, updated_at
          FROM tickets ${whereSql}
-        ORDER BY created_at DESC, id DESC
+        ORDER BY urgent DESC, created_at DESC, id DESC
         LIMIT ? OFFSET ?`,
       [...params, limit, (page - 1) * limit]
     );
@@ -119,7 +140,7 @@ router.get('/:id', async (req, res) => {
 
   try {
     const [rows] = await pool.execute(
-      `SELECT id, code, customer_name, customer_phone, device_type,
+      `SELECT ${PLAN},brand,model,serial_no,color,accessories,condition_text,deposit, id, code, customer_name, customer_phone, device_type,
               issue_description, status, created_at, updated_at
          FROM tickets WHERE id = ?`,
       [id]
@@ -128,7 +149,7 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Khong tim thay phieu' });
     }
     const [history] = await pool.execute(
-      `SELECT h.id, h.from_status, h.to_status, h.note, h.is_internal,
+      `SELECT h.id, h.kind, h.photo IS NOT NULL AS has_photo, h.from_status, h.to_status, h.note, h.is_internal,
               h.changed_at, u.username AS changed_by
          FROM ticket_history h
          JOIN users u ON u.id = h.changed_by
@@ -136,9 +157,11 @@ router.get('/:id', async (req, res) => {
         ORDER BY h.changed_at, h.id`,
       [id]
     );
+    const [quotes] = await pool.execute(
+      'SELECT * FROM quotes WHERE ticket_id=? ORDER BY id DESC', [id]);
     // allowed_next: cac trang thai duoc phep chuyen toi, de giao dien chi hien nut hop le
     res.json({
-      ticket: rows[0],
+      ticket: rows[0], quotes,
       history,
       allowed_next: TRANSITIONS[rows[0].status] || [],
     });

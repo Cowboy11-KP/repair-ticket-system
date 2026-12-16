@@ -1,8 +1,10 @@
 import { api } from './apiClient.js'
 
 // Danh sach phieu, ho tro loc theo trang thai, tim kiem va phan trang
-export function listTickets({ status, q, page, limit } = {}) {
+export function listTickets({ status, q, page, limit, assignee, overdue } = {}) {
   const params = new URLSearchParams()
+  if (assignee) params.set('assignee', assignee)
+  if (overdue) params.set('overdue', '1')
   if (status) params.set('status', status)
   if (q && q.trim()) params.set('q', q.trim())
   if (page) params.set('page', page)

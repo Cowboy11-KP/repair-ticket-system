@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db/pool');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { STATUSES, TRANSITIONS } = require('../utils/statusFlow');
+const { STATUSES } = require('../utils/statusFlow');
 const { buildWeekStarts, toUtcCutoff, fillWeeks } = require('../utils/stats');
 
 const router = express.Router();
@@ -11,7 +11,7 @@ const UTC_OFFSET_HOURS = 7;
 const WEEKS = 8;
 
 // Trang thai ket thuc: khong con chuyen duoc di dau nua (da giao, da huy)
-const TERMINAL = STATUSES.filter((s) => TRANSITIONS[s].length === 0);
+const TERMINAL = ['delivered', 'cancelled'];
 
 router.use(requireAuth, requireRole('owner'));
 

@@ -2,8 +2,11 @@
 export const STATUS_LABELS = {
   received: 'Đã nhận',
   checking: 'Đang kiểm tra',
+  awaiting_approval: 'Chờ duyệt giá',
+  repairing: 'Đang sửa',
   waiting_parts: 'Chờ linh kiện',
-  done: 'Đã xong',
+  quality_check: 'Kiểm tra sau sửa',
+  done: 'Chờ nhận máy',
   delivered: 'Đã giao',
   cancelled: 'Đã hủy',
 }

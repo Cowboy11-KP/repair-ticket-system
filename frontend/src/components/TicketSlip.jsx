@@ -1,3 +1,4 @@
+import { QRCodeSVG } from 'qrcode.react'
 import { SHOP_INFO } from '../constants.js'
 import { formatDateTime } from '../utils/format.js'
 
@@ -20,16 +21,20 @@ export default function TicketSlip({ ticket, trackUrl }) {
         <dt>Điện thoại</dt>
         <dd>{ticket.customer_phone}</dd>
         <dt>Thiết bị</dt>
-        <dd>{ticket.device_type}</dd>
+        <dd>{[ticket.device_type,ticket.brand,ticket.model,ticket.serial_no,ticket.color].filter(Boolean).join(' · ')}</dd>
+        <dt>Phụ kiện</dt><dd>{ticket.accessories || '—'}</dd>
+        <dt>Ngoại quan</dt><dd>{ticket.condition_text || '—'}</dd>
+        <dt>Hẹn trả</dt><dd>{ticket.due_date?.split('-').reverse().join('/') || '—'}</dd>
       </dl>
 
-      <p className="print-label">Mô tả lỗi và tình trạng bên ngoài</p>
+      <p className="print-label">Mô tả lỗi</p>
       <div className="print-issue">{ticket.issue_description}</div>
 
       <p className="print-note">
-        Tra cứu tiến độ sửa chữa tại: {trackUrl}
+        <QRCodeSVG size={112} marginSize={4} value={trackUrl + '?code=' + encodeURIComponent(ticket.code)} />
+        <span>Tra cứu tiến độ sửa chữa tại: {trackUrl}
         <br />
-        Nhập mã phiếu ở trên và 4 số cuối số điện thoại đã đăng ký.
+        Nhập mã phiếu ở trên và 4 số cuối số điện thoại đã đăng ký.</span>
       </p>
       <p className="print-note">Vui lòng mang theo phiếu này khi nhận máy.</p>
 

@@ -1,0 +1,43 @@
+.status-filters { flex-wrap: wrap; }
+.work-filters, .work-meta, .quote p {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+}
+.work-filters { padding: 0 18px 16px; }
+.work-filters label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.work-filters select { width: auto; }
+.work-meta { color: var(--muted); font-size: 13px; margin-top: 4px; gap: 3px 10px; }
+.work-meta :is(strong,.late) { color: light-dark(#ae341c,#ffac96); }
+.work-photo { display: block; width: 96px; max-width: 100%; margin: 8px 0; border-radius: 8px; }
+.workshop fieldset {
+  display: grid; gap: 14px; min-width: 0; margin: 16px 0; border: none; padding: 0;
+}
+.workshop fieldset > button { justify-self: start; }
+.workshop label, .create label, .split-detail > div { min-width: 0; }
+.workshop input, .create input, .workshop textarea { max-width: 100%; min-width: 0; }
+.workshop details, .customer-search section { border-top: 1px solid var(--border); padding: 14px 0; }
+:is(.customer-search,.workshop) summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
+.customer-search small { color: var(--muted); margin-left: 10px; }
+.customer-search, .quote, .detail-grid { overflow-wrap: anywhere; }
+.quote-line { display: grid; gap: 12px; grid-template-columns: 2fr 1fr 1.5fr auto; align-items: end; }
+.quote p { justify-content: space-between; }
+.device-label { width: 55mm; margin: auto; text-align: center; color: black; background: white; overflow-wrap: anywhere; padding: 2mm; }
+.device-label svg { display: block; margin: auto; }
+@media (max-width: 720px) {
+  .quote-line { grid-template-columns: 1fr 2fr auto; }
+  .quote-line label:first-child { grid-column: 1 / -1; }
+  .work-filters { padding: 0 12px 12px; }
+  .work-filters label:first-child { flex: 1 1 180px; }
+  .records td > a { grid-column: 2; }
+}
+
+[data-status=awaiting_approval] { --status-color: light-dark(#905108,#ffcd78); }
+[data-status=repairing] { --status-color: var(--accent); }
+[data-status=quality_check] { --status-color: light-dark(#7138bb,#cfabff); }
+
+.print-note:has(svg) { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; break-inside: avoid; }
+@media print {
+  .print-page .print-note { font-size: 9pt; }
+  .print-page .print-fields { gap: 3px 10px; margin-bottom: 8px; }
+  .print-page .print-sign { margin-top: 12px; }
+  .print-page .quote p { break-inside: avoid; }
+}

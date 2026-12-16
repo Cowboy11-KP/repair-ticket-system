@@ -1,3 +1,5 @@
+import CustomersPage from './pages/CustomersPage.jsx'
+import './workshop.css'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import OwnerRoute from './components/OwnerRoute.jsx'
@@ -24,6 +26,7 @@ export default function App() {
         <Route path="tickets/:id/print" element={<TicketPrintPage />} />
 
         <Route element={<Layout />}>
+          <Route path="customers" element={<CustomersPage />} />
           <Route index element={<TicketListPage />} />
           <Route path="tickets/new" element={<TicketCreatePage />} />
           <Route path="tickets/:id" element={<TicketDetailPage />} />

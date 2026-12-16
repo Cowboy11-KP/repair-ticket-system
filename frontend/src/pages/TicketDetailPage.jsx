@@ -1,3 +1,5 @@
+import Workshop from '../components/Workshop.jsx'
+import { WorkMeta } from '../components/WorkFields.jsx'
 import { useState } from 'react'
 import { History, Printer, ClipboardList, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
@@ -17,6 +19,7 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (status === 'cancelled' && !window.confirm('Xác nhận hủy phiếu?')) return
     setError('')
     setSubmitting(true)
     try {
@@ -114,6 +117,7 @@ export default function TicketDetailPage() {
         <h1 translate="no">{ticket.code}</h1>
         <div className="head-actions">
           <span className="state" data-status={ticket.status}>{STATUS_LABELS[ticket.status] || ticket.status}</span>
+          <Link state={state} className="btn secondary" to={'/tickets/' + ticket.id + '/print?label=1'}>In tem QR</Link>
           <Link state={state} to={`/tickets/${ticket.id}/print`} className="btn secondary"><Printer aria-hidden="true" />In phiếu</Link>
         </div>
       </div>
@@ -123,8 +127,11 @@ export default function TicketDetailPage() {
           <h2><ClipboardList aria-hidden="true" />Thông tin tiếp nhận</h2>
           <div><span className="muted">Khách hàng</span><br />{ticket.customer_name}</div>
           <div><span className="muted">Số điện thoại</span><br />{ticket.customer_phone}</div>
-          <div><span className="muted">Thiết bị</span><br />{ticket.device_type}</div>
+          <div><span className="muted">Thiết bị</span><br />{[ticket.device_type,ticket.brand,ticket.model,ticket.color,ticket.serial_no].filter(Boolean).join(' · ')}</div>
           <div><span className="muted">Ngày nhận</span><br />{formatDateTime(ticket.created_at)}</div>
+          <div>Phụ kiện · {ticket.accessories || '—'}</div>
+          <div>Ngoại quan · {ticket.condition_text || '—'}</div>
+          <div className="full"><WorkMeta ticket={ticket} /></div>
           <div className="full">
             <span className="muted">Mô tả lỗi</span>
             <br />
@@ -132,9 +139,15 @@ export default function TicketDetailPage() {
           </div>
         </div>
 
-        <StatusForm ticketId={ticket.id} allowedNext={allowedNext} onChanged={reload} />
+        <div>
+          {ticket.status === 'checking' && <p>Lập báo giá bên dưới để chuyển sang chờ duyệt.</p>}
+          {ticket.status === 'awaiting_approval' ? <p>Ghi nhận quyết định của khách trong mục báo giá bên dưới.</p>
+            : <StatusForm key={ticket.status} ticketId={ticket.id} allowedNext={allowedNext} onChanged={reload} />}
+        </div>
 
       </div>
+      {error && <p role="alert">{error}</p>}
+      <Workshop key={ticket.id} ticket={ticket} quotes={data.quotes} reload={reload} />
       <h2><History aria-hidden="true" />Lịch sử sửa chữa</h2>
       <table className="records" aria-label="Lịch sử phiếu">
         <thead>
@@ -150,11 +163,15 @@ export default function TicketDetailPage() {
             <tr key={h.id}>
               <td data-label="Thời gian">{formatDateTime(h.changed_at)}</td>
               <td data-label="Thay đổi">
+                {h.kind !== 'status' ? ({note:'Ghi chú',plan:'Phân công',quote:'Báo giá'})[h.kind] : <>
                 {h.from_status ? `${STATUS_LABELS[h.from_status]} → ` : ''}
-                {STATUS_LABELS[h.to_status] || h.to_status}
+                {STATUS_LABELS[h.to_status] || h.to_status}</>}
               </td>
               <td data-label="Ghi chú">
                 {h.note}
+                {!!h.has_photo && <a href={'/api/tickets/' + ticket.id + '/photos/' + h.id} target="_blank" rel="noreferrer">
+                  <img className="work-photo" loading="lazy" alt="Ảnh thiết bị" src={'/api/tickets/' + ticket.id + '/photos/' + h.id} />
+                </a>}
                 {h.is_internal ? <span className="badge internal">Nội bộ</span> : null}
               </td>
               <td data-label="Người thực hiện">{h.changed_by}</td>

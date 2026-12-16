@@ -22,6 +22,7 @@ const app = express();
 // Khi chay sau Nginx, lay dung dia chi IP that cho rate limit
 app.set('trust proxy', 1);
 
+app.use('/api/tickets', express.json({ limit: '900kb' }));
 app.use(express.json());
 app.use(cookieParser());
 

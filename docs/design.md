@@ -141,3 +141,7 @@ Ví dụ JSX bên trong trang đã có `ticket`, `submitting` và `handleSubmit`
 3. Nếu chạm luồng phiếu, thử lọc → mở phiếu → in → quay lại. Chỉ chụp dữ liệu mẫu. Lưu ảnh tạm trong `docs/ui-check/` đã được Git bỏ qua.
 4. Từ thư mục gốc chạy `npm --prefix frontend run lint` và `npm --prefix frontend run build`. Báo rõ những kiểm tra chưa thực hiện.
 5. Khi đổi quy ước chung, cập nhật tài liệu này cùng CSS hoặc component tương ứng. Giữ các ngoại lệ trong phạm vi màn hình cần dùng.
+
+## Bổ sung v1.3
+
+Dùng WorkMeta cho người phụ trách, mức ưu tiên và hạn trả. Giữ nhãn chữ Gấp và Quá hạn bên cạnh màu cảnh báo. Ba trạng thái mới dùng cặp màu sáng và tối trong workshop.css. Chờ duyệt giá dùng hổ phách, Đang sửa dùng accent, Kiểm tra sau sửa dùng tím. Trên màn hình nhỏ, tên hạng mục báo giá chiếm riêng một hàng. Bản in và nền QR luôn sáng. Tem nội bộ rộng 55 mm, tách biệt với QR tra cứu trên phiếu A5.

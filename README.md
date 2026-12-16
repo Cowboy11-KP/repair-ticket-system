@@ -8,6 +8,14 @@ Dự án cá nhân, được làm để thực hành xây dựng, bảo mật v�
 
 Giai đoạn 1 và 2 (chạy được ở máy cá nhân, đủ chức năng chính) đã hoàn thành. Giai đoạn 3 (vận hành) đang làm: hệ thống đã chạy được bằng Docker Compose và có script backup, khôi phục; chưa triển khai lên máy chủ thật. Các phần chưa làm được ghi rõ ở mục [Hạn chế đã biết](#hạn-chế-đã-biết).
 
+## RepairDesk v1.3
+
+Với cơ sở dữ liệu cũ, đọc [hướng dẫn nâng cấp](docs/runbook.md#nâng-cấp-lên-v13) trước khi chạy ứng dụng mới.
+
+- v1.1 bổ sung thông tin máy, ảnh nội bộ, ghi chú riêng, phân công, ưu tiên và ngày hẹn. Có thể lọc việc của tôi, phiếu chưa phân công và phiếu quá hạn.
+- v1.2 bổ sung báo giá theo phiên bản, giảm giá, tiền cọc và kiểm tra sau sửa. Nhân viên ghi nhận phản hồi của khách trên phiếu.
+- v1.3 bổ sung hồ sơ khách, lịch sử theo serial, nhận lại máy cũ và hai loại QR. Khi in cho khách, mở ứng dụng bằng tên miền mà điện thoại của khách truy cập được.
+
 ## Tính năng
 
 - Đăng nhập, đăng xuất, hai vai trò: nhân viên (`staff`) và chủ tiệm (`owner`)
@@ -22,13 +30,9 @@ Giai đoạn 1 và 2 (chạy được ở máy cá nhân, đủ chức năng ch�
 
 ### Quy trình trạng thái
 
-```
-Đã nhận → Đang kiểm tra ⇄ Chờ linh kiện
-              ↓
-           Đã xong → Đã giao
-```
+Đã nhận → Đang kiểm tra → Chờ duyệt giá → Đang sửa → Kiểm tra sau sửa → Chờ nhận máy → Đã giao.
 
-Ngoài các nhánh trong sơ đồ, “Chờ linh kiện” có thể chuyển thẳng sang “Đã xong”. Có thể hủy khi đã nhận, đang kiểm tra hoặc chờ linh kiện. “Đã xong” có thể quay lại “Đang kiểm tra” nếu cần làm lại. Xem [bảng đầy đủ](docs/requirements.md) và quy tắc trong `backend/src/utils/statusFlow.js`.
+Xem [bảng chuyển trạng thái](docs/requirements.md) để xử lý chờ linh kiện, từ chối, hủy hoặc làm lại.
 
 ## Công nghệ
 
@@ -144,7 +148,7 @@ Hai script trong `scripts/`, chạy trên máy chủ có Docker Compose đang ch
 Cách `backup.sh` làm việc:
 
 - Dùng `mysqldump --single-transaction` trong container, mật khẩu lấy từ biến môi trường của chính container nên không lộ trên dòng lệnh
-- Kiểm tra file ngay sau khi tạo: gzip hợp lệ, dòng cuối là "Dump completed", có đủ 3 bảng. Lỗi giữa chừng không để lại file hỏng
+- Kiểm tra file ngay sau khi tạo: gzip hợp lệ, dòng cuối là "Dump completed", có đủ các bảng theo phiên bản. Lỗi giữa chừng không để lại file hỏng
 - File quyền 600, thư mục quyền 700 vì chứa dữ liệu khách và mã băm mật khẩu
 - Giữ 7 ngày, đổi bằng biến `KEEP_DAYS`
 

@@ -1,6 +1,6 @@
 # RepairDesk · Yêu cầu và tiêu chí nghiệm thu
 
-Phạm vi hiện tại là tiếp nhận máy, theo dõi sửa chữa và bàn giao tại một cửa hàng. Hệ thống không ghi nhận thanh toán, tồn kho hay bảo hành. Mỗi phiếu liên kết với người tạo và các lần cập nhật. Mỗi dòng lịch sử ghi người thực hiện, thời điểm, trạng thái trước và sau, ghi chú và phạm vi hiển thị.
+Phạm vi hiện tại là tiếp nhận máy, theo dõi sửa chữa và bàn giao tại một cửa hàng. Phiếu ghi nhận tiền cọc. Thanh toán cuối cùng, tồn kho và bảo hành nằm ngoài phạm vi v1.3. Mỗi phiếu liên kết với người tạo và các lần cập nhật. Mỗi dòng lịch sử ghi người thực hiện, thời điểm, trạng thái trước và sau, ghi chú và phạm vi hiển thị.
 
 | Mã | Người dùng | Kết quả cần đạt |
 |---|---|---|
@@ -11,18 +11,27 @@ Phạm vi hiện tại là tiếp nhận máy, theo dõi sửa chữa và bàn g
 | NV05 | Nhân viên và chủ tiệm | Phiếu nhận máy A5 ghi thông tin bàn giao, cách tra cứu và chỗ ký. Khi in phải ẩn các điều khiển. |
 | NV06 | Chủ tiệm | Tạo, khóa, mở khóa và đặt lại mật khẩu nhân viên. Khóa tài khoản không làm mất lịch sử phiếu. |
 | NV07 | Chủ tiệm | Thống kê theo trạng thái và tám tuần kể cả tuần hiện tại. Mỗi tuần bắt đầu lúc 0 giờ thứ Hai tại Việt Nam. Tuần trống ghi 0. |
+| NV08 | Nhân viên và chủ tiệm | Tìm theo serial, lọc người phụ trách và quá hạn theo ngày Việt Nam. Ghi nhận thay đổi phân công và ảnh nội bộ. |
+| NV09 | Nhân viên và chủ tiệm | Lập và in từng phiên bản báo giá. Chỉ quyết định trên bản đang chờ. Tiền cọc lũy kế không vượt tổng sau giảm giá. |
+| NV10 | Nhân viên và chủ tiệm | Mở Khách hàng, tìm tên, điện thoại hoặc serial. Nhận lại thiết bị mà không sao chép lỗi, ảnh, phụ kiện và tiền cọc của lần trước. |
+| NV11 | Khách và nhân viên | QR trên phiếu điền mã tra cứu và yêu cầu bốn số cuối. Tem QR nội bộ mở chi tiết sau khi đăng nhập. |
 
 ## Quy trình đang chạy
 
 | Hiện tại | Được chuyển đến |
 |---|---|
 | Đã nhận | Đang kiểm tra, Đã hủy |
-| Đang kiểm tra | Chờ linh kiện, Đã xong, Đã hủy |
-| Chờ linh kiện | Đang kiểm tra, Đã xong, Đã hủy |
-| Đã xong | Đã giao, Đang kiểm tra |
+| Đang kiểm tra | Chờ duyệt giá khi lập báo giá, hoặc Đã hủy |
+| Chờ duyệt giá | Đang sửa khi đồng ý, Đã hủy khi từ chối |
+| Đang sửa | Chờ linh kiện, Kiểm tra sau sửa, Đã hủy |
+| Chờ linh kiện | Đang sửa, Đã hủy |
+| Kiểm tra sau sửa | Đang sửa, Chờ nhận máy |
+| Chờ nhận máy | Đã giao, Đang kiểm tra |
 | Đã giao hoặc Đã hủy | Kết thúc |
 
-Đang xử lý gồm mọi phiếu chưa giao và chưa hủy, kể cả phiếu đã sửa xong. Cần chủ tiệm xác nhận việc chuyển thẳng từ Chờ linh kiện sang Đã xong. Bảng mô tả hành vi hiện tại, chưa ghi nhận phê duyệt của cửa hàng.
+Đang xử lý gồm mọi phiếu chưa giao và chưa hủy. Báo giá lại sau khi kiểm tra lại phải đủ bù số cọc đã nhận. Khi từ chối, việc hoàn cọc được xử lý bên ngoài ứng dụng.
+
+Hồ sơ được tổng hợp từ các phiếu trùng tên và số điện thoại. Trong một hồ sơ, máy trùng serial dùng chung lịch sử, máy thiếu serial hiển thị riêng. Mỗi lần tiếp nhận hoặc ghi chú có thể đính kèm một ảnh JPEG, PNG hoặc WebP tối đa 10 MB. Trình duyệt nén thành JPEG tối đa 600 KB. Ảnh luôn dành cho nội bộ.
 
 ## Yêu cầu bảo vệ dữ liệu
 

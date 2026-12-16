@@ -1,3 +1,6 @@
+import { QRCodeSVG } from 'qrcode.react'
+import { QuoteSummary } from '../components/Workshop.jsx'
+import { SHOP_INFO } from '../constants.js'
 import ThemeButton from '../components/ThemeButton.jsx'
 import { useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
@@ -19,6 +22,8 @@ export default function TicketPrintPage() {
     )
   }
 
+  const params = new URLSearchParams(window.location.search)
+  const quote = data.quotes.find(q => String(q.id) === params.get('quote'))
   const { ticket } = data
   const trackUrl = `${window.location.origin}/track`
 
@@ -29,7 +34,16 @@ export default function TicketPrintPage() {
         <ThemeButton />
         <button onClick={() => window.print()}>In phiếu</button>
       </div>
-      <TicketSlip ticket={ticket} trackUrl={trackUrl} />
+      {params.has('label') ? <article className="device-label">
+        <QRCodeSVG size={100} marginSize={4} value={window.location.origin + '/tickets/' + ticket.id} />
+        <strong>{ticket.code}</strong>
+        <div>{ticket.device_type} {ticket.model} {ticket.serial_no}</div>
+      </article> : params.has('quote') ? <article className="print-sheet">
+        <h1>{SHOP_INFO.name}</h1>
+        <h2>{ticket.code} · {ticket.customer_name}</h2>
+        <p>{ticket.device_type} {ticket.model} {ticket.serial_no}</p>
+        {quote ? <QuoteSummary quote={quote} /> : <p>Không tìm thấy báo giá</p>}
+      </article> : <TicketSlip ticket={ticket} trackUrl={trackUrl} />}
     </div>
   )
 }

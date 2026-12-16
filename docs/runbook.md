@@ -32,3 +32,18 @@ Nếu bị ngắt giữa chừng, đối chiếu tên in ở dòng `Isolated pro
 ## Nhật ký và trách nhiệm
 
 Ghi ngày giờ có múi giờ, người phụ trách, mã lần sao lưu, nơi lưu đã duyệt, số dòng theo từng bảng, thời gian phục hồi, chênh lệch và xử lý. Trước khi vận hành thật, chủ tiệm cần chỉ định người nhận cảnh báo, thời gian gián đoạn tối đa, mức dữ liệu được phép mất, lịch chạy, chu kỳ thử lại và thời hạn lưu. Chưa kích hoạt lịch hay chuyển dữ liệu ra ngoài máy.
+
+## Nâng cấp lên v1.3
+
+Cài mới dùng db/schema.sql. Với MySQL v1.0 có ba bảng và chưa có cột tickets.serial_no, tạm ngừng tiếp nhận thay đổi và chạy từ thư mục gốc bằng Bash. Chỉ chạy migration một lần. Nếu lệnh lỗi, dừng và kiểm tra cấu trúc bảng trước khi tiếp tục vì MySQL có thể đã áp dụng một phần thay đổi.
+
+```bash
+set -e
+docker compose build backend web
+BACKUP_PREFIX=before-v13 bash scripts/backup.sh
+docker compose exec -T db sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot $MYSQL_DATABASE' < db/upgrade-v13.sql
+docker compose up -d --wait --no-deps backend web
+curl -f http://localhost:8080/api/health
+```
+
+Đối chiếu số phiếu, thử mở phiếu cũ và xem trước bản in. Kiểm tra bản sao mới bằng scripts/restore.sh ở chế độ thử. So sánh số dòng gồm cả quotes. Bản sao v1.0 cần được khôi phục trong cơ sở dữ liệu trống với mã ứng dụng tương ứng trước khi nâng cấp lại. Bản sao có ảnh có thể lớn hơn đáng kể.

@@ -61,6 +61,9 @@ SELECT 'users', COUNT(*) FROM users
 UNION ALL SELECT 'tickets', COUNT(*) FROM tickets
 UNION ALL SELECT 'ticket_history', COUNT(*) FROM ticket_history;
 SQL
+  if [[ -n "$(run_sql "$1" -N <<< "SHOW TABLES LIKE 'quotes';")" ]]; then
+    run_sql "$1" -N <<< "SELECT 'quotes', COUNT(*) FROM quotes;"
+  fi
 }
 
 LIVE_DB="$(docker compose exec -T db sh -c 'printf %s "$MYSQL_DATABASE"')"
@@ -83,7 +86,7 @@ SQL
   echo "--- So dong trong database dang chay ---"
   echo "$live"
   if [[ "$restored" == "$live" ]]; then
-    log "KHOP: so dong cua 3 bang trung khop. Chua so sanh noi dung tung dong."
+    log "KHOP: so dong cua cac bang trung khop. Chua so sanh noi dung tung dong."
   else
     log "KHAC: so dong khac du lieu hien tai (binh thuong neu du lieu da thay doi sau khi backup). Khoi phuc thu van chay duoc."
   fi

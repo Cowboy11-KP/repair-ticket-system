@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight'
 import { useReducedMotion } from 'motion/react'
-import { ChartColumn, Users, Ticket, TicketPlus, LogOut, PanelLeft, Menu, X, CalendarDays } from 'lucide-react'
+import { ContactRound, ChartColumn, Users, Ticket, TicketPlus, LogOut, PanelLeft, Menu, X, CalendarDays } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth.js'
 import { ROLE_LABELS } from '../constants.js'
 import '@fontsource-variable/inter'
@@ -14,7 +14,7 @@ function Sidebar({ close }) {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const reduce = useReducedMotion()
-  const links = [['/', 'Danh sách phiếu', Ticket], ['/tickets/new', 'Tạo phiếu', TicketPlus]]
+  const links = [['/', 'Danh sách phiếu', Ticket], ['/tickets/new', 'Tạo phiếu', TicketPlus], ['/customers', 'Khách hàng', ContactRound]]
   if (user.role === 'owner') links.push(['/stats', 'Thống kê', ChartColumn], ['/users', 'Tài khoản', Users])
   const active = links.find(([path]) => path === pathname)?.[0] ?? '/'
   return (

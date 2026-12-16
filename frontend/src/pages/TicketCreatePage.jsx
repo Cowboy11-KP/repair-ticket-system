@@ -1,10 +1,17 @@
-import { useState } from 'react'
+import { readPhoto } from '../utils/readPhoto.js'
+import { CustomerSearch } from './CustomersPage.jsx'
+import { PlanFields, PhotoField } from '../components/WorkFields.jsx'
+import { useCallback, useState } from 'react'
 import { ContactRound, Laptop, TicketPlus } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import { createTicket } from '../services/ticketService.js'
 import { DEVICE_TYPES } from '../constants.js'
 
+const fields = [
+  ['brand','Hãng',80], ['model','Model',100], ['serial_no','Serial / IMEI',100],
+  ['color','Màu sắc',50], ['accessories','Phụ kiện nhận kèm',500], ['condition_text','Ngoại quan',1000],
+]
 const EMPTY_FORM = {
   customer_name: '',
   customer_phone: '',
@@ -15,7 +22,14 @@ const EMPTY_FORM = {
 export default function TicketCreatePage() {
   const { state } = useLocation()
   const navigate = useNavigate()
-  const [form, setForm] = useState(EMPTY_FORM)
+  const [form, setForm] = useState(() => {
+    const initial = { ...EMPTY_FORM }
+    for (const key of ['customer_name','customer_phone','device_type','brand','model','serial_no','color'])
+      initial[key] = state?.device?.[key] || ''
+    return initial
+  })
+  const pick = useCallback(({ customer_name, customer_phone }) =>
+    setForm(old => ({ ...old, customer_name, customer_phone })), [])
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -36,6 +50,7 @@ export default function TicketCreatePage() {
     setSubmitting(true)
     try {
       const created = await createTicket({
+        ...form, photo: await readPhoto(e.currentTarget.elements.photo.files[0]),
         customer_name: form.customer_name.trim(),
         customer_phone: form.customer_phone.trim(),
         device_type: form.device_type.trim(),
@@ -43,7 +58,8 @@ export default function TicketCreatePage() {
       })
       navigate(`/tickets/${created.id}`, { state })
     } catch (err) {
-      if (err.status === 400) setError('Thông tin chưa hợp lệ, vui lòng kiểm tra lại')
+      if (!err.status) setError(err.message)
+      else if (err.status === 400) setError('Thông tin chưa hợp lệ, vui lòng kiểm tra lại')
       else setError('Không thể tạo phiếu, vui lòng thử lại')
       setSubmitting(false)
     }
@@ -77,6 +93,7 @@ export default function TicketCreatePage() {
           />
         </label>
 
+        <CustomerSearch phone={form.customer_phone} pick={pick} />
         <h2><Laptop aria-hidden="true" />Thiết bị tiếp nhận</h2>
         <label className="wide">
           Loại thiết bị
@@ -94,8 +111,11 @@ export default function TicketCreatePage() {
           </datalist>
         </label>
 
+        {fields.map(([name,label,max]) => <label key={name}>{label}
+          <input name={name} value={form[name] || ''} onChange={update(name)} maxLength={max} />
+        </label>)}
         <label className="wide">
-          Mô tả lỗi và tình trạng bên ngoài
+          Mô tả lỗi
           <textarea
             rows={4}
             placeholder="Ví dụ: Máy không lên nguồn, có vết xước ở nắp…"
@@ -106,6 +126,9 @@ export default function TicketCreatePage() {
           />
         </label>
 
+        <PhotoField />
+        <h2>Phân công và lịch hẹn</h2>
+        <PlanFields value={form} setValue={setForm} />
         {error && <p role="alert" className="error">{error}</p>}
 
         <button type="submit" disabled={submitting}>

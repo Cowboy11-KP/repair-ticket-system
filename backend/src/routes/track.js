@@ -46,9 +46,9 @@ router.post('/', trackLimiter, async (req, res) => {
     // Giu nguyen moi dong lich su (de khach thay du cac buoc),
     // nhung an noi dung ghi chu noi bo va ten nhan vien
     const [history] = await pool.execute(
-      `SELECT to_status, IF(is_internal = 1, NULL, note) AS note, changed_at
+      `SELECT kind, to_status, IF(is_internal = 1, NULL, note) AS note, changed_at
          FROM ticket_history
-        WHERE ticket_id = ?
+        WHERE ticket_id = ? AND (kind = 'status' OR (kind = 'note' AND is_internal = 0))
         ORDER BY changed_at, id`,
       [ticket.id]
     );

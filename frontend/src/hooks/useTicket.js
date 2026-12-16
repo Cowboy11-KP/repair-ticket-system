@@ -32,5 +32,6 @@ export function useTicket(id) {
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
 
-  return { data, loading, error, reload }
+  const stale = data && String(data.ticket.id) !== String(id)
+  return { data: stale ? null : data, loading: loading || (stale && !error), error, reload }
 }

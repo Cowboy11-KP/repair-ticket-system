@@ -8,7 +8,7 @@ import { formatDateTime } from '../utils/format.js'
 
 // Trang cong khai: khach khong can dang nhap
 export default function TrackPage() {
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(() => new URLSearchParams(location.search).get('code') || '')
   const [last4, setLast4] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -92,7 +92,7 @@ export default function TrackPage() {
           <ol className="timeline">
             {result.history.map((h, i) => (
               <li key={i}>
-                <strong>{STATUS_LABELS[h.to_status] || h.to_status}</strong>
+                <strong>{h.kind === 'note' ? 'Ghi chú' : STATUS_LABELS[h.to_status] || h.to_status}</strong>
                 <span className="muted"> · {formatDateTime(h.changed_at)}</span>
                 {h.note && <div>{h.note}</div>}
               </li>
