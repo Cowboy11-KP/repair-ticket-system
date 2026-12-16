@@ -17,6 +17,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) {
     const err = new Error((data && data.error) || 'Có lỗi xảy ra')
     err.status = res.status
+    if (res.status === 409) err.duplicate = data?.duplicate
     throw err
   }
   return data

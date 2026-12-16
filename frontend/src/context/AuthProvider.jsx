@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AuthContext } from './AuthContext.js'
 import * as authService from '../services/authService.js'
+import { clearIntakeDrafts } from '../utils/intakeDraft.js'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -22,6 +23,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     await authService.logout().catch(() => {})
+    clearIntakeDrafts()
     setUser(null)
   }, [])
 

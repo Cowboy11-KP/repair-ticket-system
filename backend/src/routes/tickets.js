@@ -32,6 +32,19 @@ router.post('/', async (req, res) => {
     await conn.beginTransaction();
 
     const extra = await workshop.intake(conn, body);
+    if (extra.serial_no) {
+      const [open] = await conn.execute(
+        `SELECT id, code, status FROM tickets
+         WHERE serial_no = ? AND status NOT IN ('delivered', 'cancelled')
+         ORDER BY id DESC LIMIT 1`,
+        [extra.serial_no]
+      );
+      const duplicate = open[0];
+      if (duplicate && body.confirm_duplicate_id !== duplicate.id) {
+        await conn.rollback();
+        return res.status(409).json({ error: 'Thiết bị đang có phiếu mở', duplicate });
+      }
+    }
     let ticketId = null;
     let code = null;
     // Ma phieu co rang buoc UNIQUE, neu trung (rat hiem) thi sinh ma khac

@@ -1,12 +1,14 @@
 import { readPhoto } from '../utils/readPhoto.js'
 import { CustomerSearch } from './CustomersPage.jsx'
 import { PlanFields, PhotoField } from '../components/WorkFields.jsx'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { ContactRound, Laptop, TicketPlus } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth.js'
+import { draftKey, readDraft, writeDraft } from '../utils/intakeDraft.js'
 import BackLink from '../components/BackLink.jsx'
 import { createTicket } from '../services/ticketService.js'
-import { DEVICE_TYPES } from '../constants.js'
+import { DEVICE_TYPES, STATUS_LABELS } from '../constants.js'
 
 const fields = [
   ['brand','Hãng',80], ['model','Model',100], ['serial_no','Serial / IMEI',100],
@@ -20,18 +22,49 @@ const EMPTY_FORM = {
 }
 
 export default function TicketCreatePage() {
+  const { user } = useAuth()
+  const { state } = useLocation()
+  const storageKey = draftKey(user.username, state?.device?.id)
+  return <IntakeForm key={storageKey} storageKey={storageKey} />
+}
+
+function IntakeForm({ storageKey }) {
   const { state } = useLocation()
   const navigate = useNavigate()
-  const [form, setForm] = useState(() => {
+  const [initial] = useState(() => {
     const initial = { ...EMPTY_FORM }
     for (const key of ['customer_name','customer_phone','device_type','brand','model','serial_no','color'])
       initial[key] = state?.device?.[key] || ''
     return initial
   })
-  const pick = useCallback(({ customer_name, customer_phone }) =>
-    setForm(old => ({ ...old, customer_name, customer_phone })), [])
+  const [saved] = useState(() => readDraft(storageKey))
+  const [form, renderForm] = useState(saved || initial)
+  const latest = useRef(form)
+  const [draft, setDraft] = useState(saved ? 'Đã khôi phục bản nháp' : '')
+  const [duplicate, setDuplicate] = useState(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const setForm = useCallback(change => {
+    const next = change(latest.current)
+    if (next.serial_no !== latest.current.serial_no) setDuplicate(null)
+    latest.current = next
+    renderForm(next)
+    setError('')
+    setDraft(writeDraft(storageKey, next) ? 'Đã lưu nháp trong tab này' : 'Không thể lưu nháp')
+  }, [storageKey])
+
+  function discard(e) {
+    if (!window.confirm('Bỏ các thay đổi và ảnh đã chọn cho phiếu này?')) return
+    e.currentTarget.form.elements.photo.value = ''
+    latest.current = initial
+    renderForm(initial)
+    setDraft(writeDraft(storageKey, null) ? '' : 'Không thể xóa nháp')
+    setDuplicate(null)
+    setError('')
+  }
+  const pick = useCallback(({ customer_name, customer_phone }) =>
+    setForm(old => ({ ...old, customer_name, customer_phone })), [setForm])
 
   function update(field) {
     return (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
@@ -39,6 +72,7 @@ export default function TicketCreatePage() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
     setError('')
 
     const digits = form.customer_phone.replace(/\D/g, '')
@@ -51,14 +85,17 @@ export default function TicketCreatePage() {
     try {
       const created = await createTicket({
         ...form, photo: await readPhoto(e.currentTarget.elements.photo.files[0]),
+        confirm_duplicate_id: duplicate?.id,
         customer_name: form.customer_name.trim(),
         customer_phone: form.customer_phone.trim(),
         device_type: form.device_type.trim(),
         issue_description: form.issue_description.trim(),
       })
-      navigate(`/tickets/${created.id}`, { state })
+      writeDraft(storageKey, null)
+      navigate(`/tickets/${created.id}`, { state, replace: true })
     } catch (err) {
-      if (!err.status) setError(err.message)
+      if (err.status === 409 && err.duplicate) setDuplicate(err.duplicate)
+      else if (!err.status) setError(err.message)
       else if (err.status === 400) setError('Thông tin chưa hợp lệ, vui lòng kiểm tra lại')
       else setError('Không thể tạo phiếu, vui lòng thử lại')
       setSubmitting(false)
@@ -70,71 +107,81 @@ export default function TicketCreatePage() {
       <BackLink />
       <h1>Tạo phiếu mới</h1>
 
-      <form className="card form-card" onSubmit={handleSubmit}>
-        <h2><ContactRound aria-hidden="true" />Thông tin khách hàng</h2>
-        <label>
-          Tên khách hàng
-          <input
-            name="customer_name" autoComplete="off" value={form.customer_name}
-            onChange={update('customer_name')}
-            maxLength={100}
-            required
-          />
-        </label>
+      <form className="card" onSubmit={handleSubmit}>
+        <fieldset disabled={submitting} className="form-card">
+          <div className="wide draft-notice">
+            <div><strong role="status">{draft || 'Tự lưu nháp trong tab này'}</strong><small>Ảnh nội bộ không lưu trong bản nháp.</small></div>
+            <button type="button" disabled={!draft} className="secondary" onClick={discard}>Bỏ nháp</button>
+          </div>
+          <h2><ContactRound aria-hidden="true" />Thông tin khách hàng</h2>
+          <label>
+            Tên khách hàng
+            <input
+              name="customer_name" autoComplete="off" value={form.customer_name}
+              onChange={update('customer_name')}
+              maxLength={100}
+              required
+            />
+          </label>
 
-        <label>
-          Số điện thoại
-          <input
-            type="tel"
-            name="customer_phone" autoComplete="off" value={form.customer_phone}
-            onChange={update('customer_phone')}
-            maxLength={20}
-            required
-          />
-        </label>
+          <label>
+            Số điện thoại
+            <input
+              type="tel"
+              name="customer_phone" autoComplete="off" value={form.customer_phone}
+              onChange={update('customer_phone')}
+              maxLength={20}
+              required
+            />
+          </label>
 
-        <CustomerSearch phone={form.customer_phone} pick={pick} />
-        <h2><Laptop aria-hidden="true" />Thiết bị tiếp nhận</h2>
-        <label className="wide">
-          Loại thiết bị
-          <input
-            placeholder="Ví dụ: Laptop…" list="device-types"
-            name="device_type" autoComplete="off" value={form.device_type}
-            onChange={update('device_type')}
-            maxLength={50}
-            required
-          />
-          <datalist id="device-types">
-            {DEVICE_TYPES.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-        </label>
+          <CustomerSearch phone={form.customer_phone} pick={pick} />
+          <h2><Laptop aria-hidden="true" />Thiết bị tiếp nhận</h2>
+          <label className="wide">
+            Loại thiết bị
+            <input
+              placeholder="Ví dụ: Laptop…" list="device-types"
+              name="device_type" autoComplete="off" value={form.device_type}
+              onChange={update('device_type')}
+              maxLength={50}
+              required
+            />
+            <datalist id="device-types">
+              {DEVICE_TYPES.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+          </label>
 
-        {fields.map(([name,label,max]) => <label key={name}>{label}
-          <input name={name} value={form[name] || ''} onChange={update(name)} maxLength={max} />
-        </label>)}
-        <label className="wide">
-          Mô tả lỗi
-          <textarea
-            rows={4}
-            placeholder="Ví dụ: Máy không lên nguồn, có vết xước ở nắp…"
-            name="issue_description" autoComplete="off" value={form.issue_description}
-            onChange={update('issue_description')}
-            maxLength={2000}
-            required
-          />
-        </label>
+          {fields.map(([name,label,max]) => <label key={name}>{label}
+            <input name={name} value={form[name] || ''} onChange={update(name)} maxLength={max} />
+          </label>)}
+          <label className="wide">
+            Mô tả lỗi
+            <textarea
+              rows={4}
+              placeholder="Ví dụ: Máy không lên nguồn, có vết xước ở nắp…"
+              name="issue_description" autoComplete="off" value={form.issue_description}
+              onChange={update('issue_description')}
+              maxLength={2000}
+              required
+            />
+          </label>
 
-        <PhotoField />
-        <h2>Phân công và lịch hẹn</h2>
-        <PlanFields value={form} setValue={setForm} />
-        {error && <p role="alert" className="error">{error}</p>}
+          <PhotoField />
+          <h2>Phân công và lịch hẹn</h2>
+          <PlanFields value={form} setValue={setForm} />
+          {duplicate && <div className="wide duplicate-notice" key={duplicate.id}>
+            <p role="alert">Serial / IMEI này đã có phiếu <Link to={`/tickets/${duplicate.id}`}>{duplicate.code}</Link> ({STATUS_LABELS[duplicate.status]}).</p>
+            <label className="inline"><input type="checkbox" required />Tôi đã kiểm tra và muốn tạo thêm phiếu</label>
+          </div>}
+          {error && <p role="alert" className="error">{error}</p>}
 
-        <button type="submit" disabled={submitting}>
-          <TicketPlus aria-hidden="true" />
-          {submitting ? 'Đang tạo…' : 'Tạo phiếu'}
-        </button>
+          <button type="submit" disabled={submitting}>
+            <TicketPlus aria-hidden="true" />
+            {submitting ? 'Đang tạo…' : 'Tạo phiếu'}
+          </button>
+        </fieldset>
       </form>
     </div>
   )

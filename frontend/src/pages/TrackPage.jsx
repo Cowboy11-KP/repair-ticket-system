@@ -1,27 +1,65 @@
 import Portal from '../components/Portal.jsx'
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { trackTicket } from '../services/trackService.js'
 import { STATUS_LABELS } from '../constants.js'
 import { formatDateTime } from '../utils/format.js'
 
-// Trang cong khai: khach khong can dang nhap
+// Match backend/src/routes/track.js (exclude I, O, 0 and 1).
+const CODE_PATTERN = /^RT-[A-HJ-NP-Z2-9]{8}$/
+
 export default function TrackPage() {
-  const [code, setCode] = useState(() => new URLSearchParams(location.search).get('code') || '')
+  const [code, setCode] = useState(() => (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase())
   const [last4, setLast4] = useState('')
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [fields, setFields] = useState({})
+  const request = useRef(0)
+
+  function updateField(name, value) {
+    if (name === 'code') setCode(value)
+    else setLast4(value)
+    request.current++
+    setSubmitting(false)
+    setResult(null)
+    setError('')
+    setFields(previous => ({ ...previous, [name]: '' }))
+  }
+
+  function pastePhone(e) {
+    const digits = e.clipboardData.getData('text').replace(/\D/g, '')
+    if (digits.length >= 4) {
+      e.preventDefault()
+      updateField('last4', digits.slice(-4))
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setResult(null)
+    const errors = {}
+    if (!CODE_PATTERN.test(code.trim())) {
+      errors.code = code.trim()
+        ? 'Mã phiếu bắt đầu bằng RT- và có 8 ký tự phía sau, không gồm I, O, 0 hoặc 1.'
+        : 'Vui lòng nhập mã phiếu.'
+    }
+    if (last4.length !== 4) errors.last4 = 'Vui lòng nhập đủ 4 số cuối điện thoại.'
+    setFields(errors)
+    if (errors.code || errors.last4) {
+      e.currentTarget.elements.namedItem(errors.code ? 'code' : 'last4').focus()
+      return
+    }
+
+    const id = ++request.current
     setSubmitting(true)
     try {
-      setResult(await trackTicket(code.trim(), last4.trim()))
+      const ticket = await trackTicket(code.trim(), last4)
+      if (id === request.current) setResult(ticket)
     } catch (err) {
+      if (id !== request.current) return
       if (err.status === 404) {
         setError('Không tìm thấy phiếu. Vui lòng kiểm tra lại mã phiếu và 4 số cuối điện thoại.')
       } else if (err.status === 429) {
@@ -32,7 +70,7 @@ export default function TrackPage() {
         setError('Không thể tra cứu lúc này, vui lòng thử lại.')
       }
     } finally {
-      setSubmitting(false)
+      if (id === request.current) setSubmitting(false)
     }
   }
 
@@ -43,27 +81,33 @@ export default function TrackPage() {
         Nhập mã phiếu ghi trên phiếu nhận máy và 4 số cuối số điện thoại bạn đã đăng ký.
       </p>
 
-      <form className="card form-card" onSubmit={handleSubmit}>
+      <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <label>
           Mã phiếu
           <input
             name="code" autoComplete="off" spellCheck={false} value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            onChange={(e) => updateField('code', e.target.value.trim().toUpperCase())}
+            aria-invalid={!!fields.code}
+            aria-describedby={fields.code ? 'code-error' : undefined}
             placeholder="RT-XXXXXXXX"
-            maxLength={11}
             required
           />
+          {fields.code && <span id="code-error" role="alert" className="error">{fields.code}</span>}
         </label>
 
         <label>
           4 số cuối điện thoại
           <input
             name="last4" autoComplete="off" value={last4}
-            onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            onChange={(e) => updateField('last4', e.target.value.replace(/\D/g, '').slice(0, 4))}
+            onPaste={pastePhone}
+            aria-invalid={!!fields.last4}
+            aria-describedby={fields.last4 ? 'phone-error' : undefined}
             inputMode="numeric"
             pattern="[0-9]{4}"
             required
           />
+          {fields.last4 && <span id="phone-error" role="alert" className="error">{fields.last4}</span>}
         </label>
 
         {error && <p role="alert" className="error">{error}</p>}
