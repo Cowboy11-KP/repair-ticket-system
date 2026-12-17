@@ -40,27 +40,35 @@ function Action({ ticket, reload, path, payload, children, title, reset }) {
   </form>
 }
 
-export function QuoteSummary({ quote, deposit }) {
+export function QuoteSummary({ quote, deposit, payment, cancelled }) {
   return <section className="quote">
-    <h3>{quote.id ? `Báo giá #${quote.id} · ${decisions[quote.decision]}` : 'Giá dự kiến · Chưa duyệt sửa'}</h3>
+    <h3>{payment ? 'ĐÃ THANH TOÁN' : cancelled ? 'Phiếu đã hủy' : quote.id ? `Báo giá #${quote.id} · ${decisions[quote.decision]}` : 'Giá dự kiến'}</h3>
     {quote.created_at && <small>{formatDateTime(quote.created_at)}</small>}
     {quote.items.map((line,i) => <p key={i}>{line.label} · {line.qty} × {money(line.price)}
       <strong>{money(line.qty * line.price)}</strong></p>)}
     <p>Giảm giá <span>{money(quote.discount)}</span></p>
     <p>Tổng cộng <strong>{money(quote.total)}</strong></p>
-    {deposit != null && quote.decision === 'approved' &&
-      <p>Đã cọc {money(deposit)} <strong>Còn lại {money(quote.total - deposit)}</strong></p>}
+    {deposit != null && !cancelled && !['superseded','rejected'].includes(quote.decision) &&
+      <p>Đã cọc {money(deposit)} <strong>Còn lại {money(payment ? 0 : quote.total - deposit)}</strong></p>}
+    {payment && <p>Tiền mặt {money(payment.cash)} · Chuyển khoản {money(payment.transfer)}</p>}
+    {cancelled && deposit > 0 && <p>Cần hoàn cọc {money(deposit)}</p>}
   </section>
 }
 
 const blank = { label: '', price: '', qty: 1 }
 function Editor({ latest, ...props }) {
   const [value, setValue] = useState(latest || props.ticket.estimate || { items: [blank], discount: 0 })
-  function payload() {
-    return { ...quotePayload(value), previous: latest?.id || 0 }
+  function payload(_, action) {
+    const counter = action === 'counter'
+    if (counter && !window.confirm('Khách đã đồng ý giá này tại quầy?')) return
+    return { ...quotePayload(value), previous: latest?.id || 0, counter_approved: counter }
   }
-  return <Action {...props} path="quotes" payload={payload} title={latest ? 'Lưu phiên bản mới' : 'Lập báo giá'}>
+  return <Action {...props} path="quotes" payload={payload}>
     <QuoteFields value={value} onChange={setValue} />
+    <div className="stage-actions">
+      <button value="counter">Lưu giá đã thống nhất</button>
+      <button value="online" className="secondary">Gửi khách duyệt</button>
+    </div>
   </Action>
 }
 
@@ -108,7 +116,7 @@ function RepairCosts({ ticket, quotes, usage, reload, open }) {
       <h2>Linh kiện trên phiếu</h2>
       {usage.parts.length === 0 && <p className="muted">Chưa sử dụng linh kiện.</p>}
       {usage.parts.map(p => <p key={p.id}>{p.qty} × {p.name} · #{p.id} {owner && <strong>{money(p.qty * p.unit_cost)}</strong>}</p>)}
-      {(open || usage.parts.length > 0) && <>
+      {ticket.status !== 'delivered' && (open || usage.parts.length > 0) && <>
         {open && <label>Thao tác<select value={returning ? 'return' : 'issue'} onChange={e => setReturning(e.target.value === 'return')}>
           <option value="issue">Xuất cho phiếu</option><option value="return">Hoàn về kho</option>
         </select></label>}
@@ -131,11 +139,11 @@ function RepairCosts({ ticket, quotes, usage, reload, open }) {
       {owner && <>
         <p>Chi phí đã ghi nhận <strong>{money(cost)}</strong></p>
         {approved && <p>Lãi gộp ước tính <strong>{money(approved.total - cost)}</strong></p>}
-        <Action {...props} path="terms" title="Lưu chi phí và bảo hành"
+        {ticket.status !== 'delivered' && <Action {...props} path="terms" title="Lưu chi phí và bảo hành"
           payload={form => ({ other_cost: Number(form.get('other_cost')), warranty_days: Number(form.get('warranty_days')) })}>
           <label>Chi phí khác, gồm tiền công (đ)<input type="number" min="0" max="999999999999" name="other_cost" defaultValue={usage.other_cost} required /></label>
           {ticket.status !== 'cancelled' && <label>Bảo hành từ ngày giao (ngày)<input name="warranty_days" type="number" min="0" max="3650" defaultValue={ticket.warranty?.days || 0} required /></label>}
-        </Action>
+        </Action>}
       </>}
     </section>
   </div>
@@ -174,12 +182,14 @@ export default function Workshop({ ticket, quotes, usage, reload }) {
       </section>
     </div>
     {!latest && ticket.estimate && <section className="card">
-      <QuoteSummary quote={ticket.estimate} />
-      {ticket.status === 'received' && <p>Chuyển sang Đang kiểm tra để lập báo giá chính thức.</p>}
+      <QuoteSummary quote={ticket.estimate} payment={ticket.payment} cancelled={!open && ticket.status === 'cancelled'} />
     </section>}
-    {(latest || ticket.status === 'checking') && <section className="card">
+    {(open || latest || ticket.deposit > 0) && <section className="card">
       <h2>Báo giá và tiền cọc</h2>
       <p>Đã nhận cọc {money(ticket.deposit)}</p>
+      {ticket.status === 'cancelled' && ticket.deposit > 0 &&
+        <Action {...props} path="refund" title="Xác nhận hoàn cọc"
+          payload={() => window.confirm('Đã trả khách ' + money(ticket.deposit) + '?') && { amount: ticket.deposit }} />}
       {quotes.map((q,i) => <details key={q.id} open={i === 0}>
         <summary>Phiên bản {quotes.length-i} · {decisions[q.decision]} · {money(q.total)}</summary>
         <QuoteSummary quote={q} />
@@ -192,7 +202,7 @@ export default function Workshop({ ticket, quotes, usage, reload }) {
           <button className="secondary" value="rejected" formNoValidate>Khách từ chối</button>
         </div>
       </Action>}
-      {['checking','awaiting_approval'].includes(ticket.status) && <details key={latest?.id || 0} open={ticket.status === 'checking'}>
+      {open && <details key={latest?.id || 0} open={!latest && !ticket.estimate}>
         <summary>{latest ? 'Điều chỉnh báo giá' : 'Báo giá mới'}</summary>
         <Editor {...props} latest={latest} />
       </details>}

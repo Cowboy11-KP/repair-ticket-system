@@ -80,7 +80,7 @@ export default function StatsPage() {
           <div className="stat-value">{data.open}</div>
         </div>
         <div className="card">
-          <span className="muted">Chờ nhận máy</span>
+          <span className="muted">Đã xong · Chờ giao</span>
           <div className="stat-value">{statusItems.find(item => item.key === 'done')?.value ?? 0}</div>
         </div>
         <div className="card">
@@ -98,12 +98,12 @@ export default function StatsPage() {
         <section className="card">
           <h2><CalendarDays aria-hidden="true" />Hoạt động trong 8 tuần</h2>
           <div className="metrics" role="group" aria-label="Chỉ số theo tuần">
-            {Object.entries({ count: 'Phiếu mới', delivered: 'Đã giao', amount: 'Giá trị (đ)', cost: 'Chi phí (đ)', profit: 'Lãi gộp (đ)' }).map(([key, label]) =>
+            {Object.entries({ count: 'Phiếu mới', delivered: 'Đã giao', amount: 'Doanh thu (đ)', cost: 'Chi phí (đ)', profit: 'Lãi gộp (đ)' }).map(([key, label]) =>
               <button key={key} className="secondary" aria-pressed={metric === key} onClick={() => setMetric(key)}>{label}</button>)}
           </div>
           <BarList items={weekItems} />
-          {metric === 'amount' && <p className="muted">Tổng báo giá đã duyệt theo tuần giao máy. Số tiền thực thu có thể khác.</p>}
-          {['cost', 'profit'].includes(metric) && <p className="muted">Lãi gộp ước tính bằng báo giá đã duyệt trừ giá vốn linh kiện và chi phí khác đã ghi nhận, tính theo tuần giao máy. Phiếu thiếu báo giá được tính giá trị 0 đ.</p>}
+          {metric === 'amount' && <p className="muted">Tổng đã thu gồm tiền cọc, tính theo lần giao cuối. Phiếu cũ chưa có xác nhận thu tiền dùng báo giá đã duyệt.</p>}
+          {['cost', 'profit'].includes(metric) && <p className="muted">Lãi gộp theo tuần giao máy bằng doanh thu trừ giá vốn linh kiện và chi phí khác.</p>}
           <p className="muted">Tuần bắt đầu từ thứ Hai, tính theo giờ Việt Nam.</p>
         </section>
       </div>

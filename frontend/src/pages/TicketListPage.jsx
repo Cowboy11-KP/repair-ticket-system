@@ -4,10 +4,10 @@ import Deadlines from '../components/Deadlines.jsx'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Laptop, Monitor, Printer, Cpu, PcCase, Plus, Search, ListFilter, Tickets } from 'lucide-react'
 import { useTickets } from '../hooks/useTickets.js'
-import { STATUS_LABELS } from '../constants.js'
+import { STATUS_LABELS, STAGES } from '../constants.js'
 import { formatDateTime } from '../utils/format.js'
 
-const filters = [['', 'Tất cả'], ...Object.entries(STATUS_LABELS)]
+const filters = [['', 'Tất cả'], ...STAGES]
 
 function TicketSearch({ value, onChange }) {
   const input = useRef(null)
@@ -69,7 +69,7 @@ export default function TicketListPage() {
           <TicketSearch value={q} onChange={e => update({ q: e.target.value })} />
           <label className="status-select"><ListFilter aria-hidden="true" /><select aria-label="Trạng thái" value={status} onChange={e => update({ status: e.target.value })}>
             <option value="">Tất cả trạng thái</option>
-            {Object.entries(STATUS_LABELS).map(([value, label]) => (
+            {STAGES.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select></label>

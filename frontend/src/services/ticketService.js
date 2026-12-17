@@ -18,8 +18,8 @@ export const getTicket = (id) => api(`/api/tickets/${id}`)
 export const createTicket = (payload) =>
   api('/api/tickets', { method: 'POST', body: payload })
 
-export const changeTicketStatus = (id, { status, note, isInternal }) =>
+export const changeTicketStatus = (id, { status, note, isInternal, from, payment, revision }) =>
   api(`/api/tickets/${id}/status`, {
     method: 'PATCH',
-    body: { status, note, is_internal: isInternal },
+    body: { status, note, is_internal: isInternal, from, payment, revision },
   })

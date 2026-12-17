@@ -1,4 +1,6 @@
-# RepairDesk · Tiến độ đến 17/12/2026
+# RepairDesk · Tiến độ đến 18/12/2026
+
+**Website · Giao máy và thu tiền** — Đã triển khai 5 trạng thái, nhập cọc, đối chiếu tiền khi giao, mở lại theo quyền, hoàn cọc và thống kê lần giao cuối. Đã sao lưu DB trước khi thêm delivery_payments. Docker web, backend và DB healthy. Build và lint React đạt, 13/13 kiểm thử Node gồm MySQL riêng và Playwright Chrome. Đã thử thu thiếu, giao đồng thời, mở lại, giao lại, phiếu 0 đ, duyệt trực tuyến, hủy và hoàn cọc. Bản in mẫu PDF A5 một trang. Giao diện 1366 và 390 px không tràn ngang, không có lỗi JavaScript. Chưa kiểm máy in, điện thoại thật hay giao dịch ngân hàng.
 
 **Website · Giá dự kiến** — Đã giữ phần báo giá và khôi phục QR theo địa chỉ web hiện tại. Cloudflare chỉ chạy khi bật profile tunnel. Backend 10/10, React build và lint đạt. Playwright với MySQL riêng xác minh khôi phục nháp, chuyển giá dự kiến thành báo giá, ghi cọc, giải mã QR nội bộ và in mẫu hai hạng mục vừa một trang A5 trước và sau duyệt. Chỉ thấy 401 khi kiểm tra phiên trước đăng nhập. Chưa thử máy in vật lý.
 

@@ -10,6 +10,8 @@ async function notifications(pool) {
       FROM tickets t JOIN repair_terms r ON r.ticket_id=t.id
       JOIN ticket_history h ON h.ticket_id=t.id AND h.kind='status' AND h.to_status='delivered'
       WHERE t.status='delivered' AND r.warranty_days>0
+        AND h.id=(SELECT MAX(d.id) FROM ticket_history d WHERE d.ticket_id=t.id
+                  AND d.kind='status' AND d.to_status='delivered')
     )
     SELECT t.id, t.code, q.decision AS kind, q.id AS reference,
            DATE_FORMAT(q.decided_at + INTERVAL 7 HOUR,'%Y-%m-%d %H:%i') AS label, 1 AS priority

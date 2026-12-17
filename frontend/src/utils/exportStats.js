@@ -24,7 +24,7 @@ export async function exportStats(data) {
       sheet: 'Theo tuần',
       columns: [18, 16, 16, 42, 26, 26].map(width => ({ width })),
       data: [
-        header('Đầu tuần', 'Phiếu mới', 'Máy đã giao', 'Báo giá đã duyệt của máy đã giao (đ)', 'Chi phí đã ghi (đ)', 'Lãi gộp ước tính (đ)'),
+        header('Đầu tuần', 'Phiếu mới', 'Máy đã giao', 'Doanh thu giao máy (đ)', 'Chi phí đã ghi (đ)', 'Lãi gộp ước tính (đ)'),
         ...per_week.map(row => [row.week_start, row.count, row.delivered,
           ...[row.amount, row.cost, row.profit].map(value => ({ value, format: '#,##0' }))]),
       ],

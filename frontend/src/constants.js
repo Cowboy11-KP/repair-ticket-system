@@ -2,13 +2,14 @@
 export const STATUS_LABELS = {
   received: 'Đã nhận',
   checking: 'Đang kiểm tra',
-  awaiting_approval: 'Chờ duyệt giá',
-  repairing: 'Đang sửa',
-  waiting_parts: 'Chờ linh kiện',
-  quality_check: 'Kiểm tra sau sửa',
-  done: 'Chờ nhận máy',
+  done: 'Đã xong',
   delivered: 'Đã giao',
   cancelled: 'Đã hủy',
+}
+
+export const STAGES = Object.entries(STATUS_LABELS)
+for (const key of ['awaiting_approval', 'repairing', 'waiting_parts', 'quality_check']) {
+  STATUS_LABELS[key] = STATUS_LABELS.checking
 }
 
 export const ROLE_LABELS = {

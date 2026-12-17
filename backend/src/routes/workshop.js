@@ -94,7 +94,7 @@ router.get('/:id/photos/:history', async (req, res) => {
   res.set('Cache-Control','private, no-store').type('jpeg').send(row.photo);
 });
 
-function change(handler) {
+function change(handler, allowDelivered = false) {
   return async (req, res) => {
     const conn = await pool.getConnection();
     try {
@@ -104,6 +104,7 @@ function change(handler) {
       const [[ticket]] = await conn.execute(
         'SELECT id,status,assignee_id,deposit FROM tickets WHERE id=? FOR UPDATE', [id]);
       check(ticket, 'Không tìm thấy phiếu', 404);
+      check(ticket.status !== 'delivered' || allowDelivered, 'Chủ tiệm cần mở lại phiếu trước khi sửa.', 409);
       const event = await handler(conn, ticket, req.body || {}, req.user.id);
       const next = event.status || ticket.status;
       await conn.execute('UPDATE tickets SET status=?, updated_at=UTC_TIMESTAMP() WHERE id=?', [next,id]);
@@ -128,7 +129,7 @@ router.post('/:id/notes', change(async (conn, ticket, body) => {
   const note = cleanString(body.note, 1000);
   check(note, 'Nhập ghi chú tối đa 1000 ký tự');
   return { kind: 'note', note, internal: body.is_internal !== false, photo: photo(body.photo) };
-}));
+}, true));
 
 router.patch('/:id/plan', change(async (conn, ticket, body) => {
   check(!['delivered','cancelled'].includes(ticket.status), 'Phiếu đã kết thúc', 409);
@@ -142,20 +143,31 @@ router.patch('/:id/plan', change(async (conn, ticket, body) => {
   return { kind: 'plan', note, internal: true };
 }));
 
+router.post('/:id/refund', change(async (conn, ticket, body) => {
+  check(ticket.status === 'cancelled' && ticket.deposit > 0 && body.amount === ticket.deposit,
+    'Kiểm tra lại tiền cọc cần hoàn.', 409);
+  await conn.execute('UPDATE tickets SET deposit=0 WHERE id=?', [ticket.id]);
+  return { kind: 'note', internal: true, note: 'Đã hoàn cọc ' + ticket.deposit + ' đ' };
+}));
+
 router.post('/:id/quotes', change(async (conn, ticket, body, user) => {
-  check(['checking','awaiting_approval'].includes(ticket.status), 'Cần kiểm tra máy trước khi báo giá', 409);
+  check(ticket.status !== 'cancelled', 'Mở lại phiếu trước khi sửa giá', 409);
   const values = quoteValues(body);
   check(values.total >= ticket.deposit, 'Báo giá thấp hơn tiền cọc đã nhận');
   const [[previous]] = await conn.execute('SELECT id FROM quotes WHERE ticket_id=? ORDER BY id DESC LIMIT 1',[ticket.id]);
   check((previous?.id || 0) === body.previous, 'Báo giá đã thay đổi, hãy tải lại phiếu', 409);
   await conn.execute("UPDATE quotes SET decision='superseded' WHERE ticket_id=? AND decision='pending'", [ticket.id]);
   const [result] = await conn.query('INSERT INTO quotes SET ?', [{ ...values, ticket_id: ticket.id, created_by: user }]);
-  return { kind: ticket.status === 'checking' ? 'status' : 'quote', status: 'awaiting_approval',
+  if (body.counter_approved === true) {
+    await conn.execute("UPDATE quotes SET decision='approved',decided_by=?,decided_at=UTC_TIMESTAMP() WHERE id=?", [user,result.insertId]);
+    return { kind: 'quote', note: 'Khách duyệt tại quầy #' + result.insertId + ' · ' + values.total + ' đ', internal: true };
+  }
+  return { kind: 'quote',
     note: 'Lập báo giá #' + result.insertId + ' · ' + values.total + ' đ', internal: true };
 }));
 
 router.post('/:id/decision', change(async (conn, ticket, body, user) => {
-  check(ticket.status === 'awaiting_approval', 'Phiếu không còn chờ duyệt', 409);
+  check(ticket.status !== 'cancelled', 'Phiếu không còn chờ duyệt', 409);
   check(['approved','rejected'].includes(body.decision), 'Chọn quyết định của khách');
   const approved = body.decision === 'approved';
   const [[quote]] = await conn.execute("SELECT id,total FROM quotes WHERE ticket_id=? AND decision='pending'", [ticket.id]);
@@ -167,7 +179,7 @@ router.post('/:id/decision', change(async (conn, ticket, body, user) => {
   }
   await conn.execute('UPDATE quotes SET decision=?,decided_by=?,decided_at=UTC_TIMESTAMP() WHERE id=?',
     [body.decision,user,quote.id]);
-  return { kind: 'status', status: approved ? 'repairing' : 'cancelled',
+  return { kind: approved ? 'quote' : 'status', status: approved ? (ticket.status === 'awaiting_approval' ? 'checking' : ticket.status) : 'cancelled',
     note: (approved ? 'Khách đồng ý' : 'Khách từ chối') + ' báo giá #' + quote.id, internal: true };
 }));
 

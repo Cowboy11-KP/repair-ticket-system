@@ -20,6 +20,15 @@
 .customer-search, .quote, .detail-grid { overflow-wrap: anywhere; }
 .quote-line { display: grid; gap: 12px; grid-template-columns: 2fr 1fr 1.5fr auto; align-items: end; }
 .quote p { justify-content: space-between; }
+.stage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.stage-actions button { flex: 1 1 130px; }
+.desk dialog.checkout { margin: auto; height: fit-content; max-height: 94dvh; width: min(440px, 94vw); padding: 22px; color: inherit; background: light-dark(white,#152b31); border: 1px solid var(--border); border-radius: 18px; }
+.desk .form-card .checkout button { justify-self: stretch; }
+.checkout::backdrop { background: #061c23a8; }
+.checkout form { display: grid; gap: 14px; }
+.checkout form > div { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.checkout :is(h2,p) { margin: 0; }
+.checkout .due { color: var(--accent); border-block: 1px solid var(--border); font-size: 1.15rem; padding-block: 12px; }
 .estimate-entry { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
 .estimate-entry > button { justify-self: start; }
 .estimate-entry > strong { color: var(--accent); text-align: right; }

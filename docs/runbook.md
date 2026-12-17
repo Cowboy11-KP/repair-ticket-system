@@ -16,6 +16,12 @@ node --test backend/test/*.test.js backend/scripts/mobile-contract.cjs
 
 Sao lưu DB hiện có. Compose chạy estimates-init để bổ sung bảng ticket_estimates nếu thiếu, giữ nguyên phiếu và báo giá cũ. Cài thủ công cần chạy `db/upgrade-estimates.sql` trong database repairdesk trước khi cập nhật backend.
 
+## Giao máy và thu tiền
+
+Sao lưu trước khi cập nhật. Chạy lại `db/upgrade-estimates.sql` để tạo thêm delivery_payments, kể cả khi đã có ticket_estimates. Compose thực hiện việc này qua estimates-init. Khi quay lui ứng dụng, giữ bảng mới và đối chiếu các lần thu đã ghi. Bản cũ tính doanh thu theo báo giá nên không dùng bản cũ để chốt sổ sau khi đã có thanh toán.
+
+Để chạy lại kiểm thử website, build frontend trước, đặt RUN_INVENTORY_DB=1 và RUN_REACT_WEB=1, sau đó chạy `node --test backend/test/*.test.js` ở thư mục gốc. Cần Docker, Chrome, Python có Playwright. Bài thử dùng MySQL tạm riêng và lưu ảnh trong frontend/node_modules/.checkout-qa.
+
 ## Docker Desktop và Cloudflare Tunnel
 
 Chạy Docker Desktop ở chế độ Linux containers, bật tự khởi động khi đăng nhập Windows. Đặt WEB_PORT=127.0.0.1:8080 và dùng NODE_ENV=production khi phục vụ HTTPS. Chỉ dùng một connector cho cấu hình đã chọn.

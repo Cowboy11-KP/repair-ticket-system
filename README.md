@@ -27,7 +27,7 @@ RepairDesk chạy bằng Docker Desktop trên Windows và dùng Cloudflare Tunne
 ## RepairDesk v1.7
 
 - Trang **Tra cứu** hiển thị ngày hẹn, báo giá và thời hạn bảo hành. Khách có thể cập nhật thủ công hoặc bật theo dõi mỗi 2 phút khi trang đang hiển thị. Thông báo chỉ xuất hiện trong ứng dụng.
-- Khách nhập đủ số điện thoại đã đăng ký để đồng ý hoặc từ chối báo giá đang chờ. Đồng ý chuyển phiếu sang đang sửa và giữ nguyên tiền cọc. Xác nhận từ chối sẽ hủy phiếu. Khi báo giá thay đổi, khách cần xem lại phiên bản mới.
+- Khách nhập đủ số điện thoại để duyệt hoặc từ chối báo giá đang chờ. Duyệt giá giữ nguyên tiến độ và tiền cọc. Từ chối sẽ hủy phiếu. Khi báo giá thay đổi, khách cần xem lại phiên bản mới.
 - Biểu tượng chuông mở danh sách tối đa 50 thông báo ưu tiên, gồm phản hồi trực tuyến trong 7 ngày qua, phiếu quá hạn, hẹn hôm nay hoặc ngày mai và bảo hành sắp hết trong 7 ngày tới. Trạng thái đã đọc lưu riêng theo tài khoản trên trình duyệt.
 - Dùng cấu trúc dữ liệu v1.6. Xem [hướng dẫn vận hành](docs/runbook.md#phản-hồi-báo-giá-v17).
 
@@ -38,12 +38,12 @@ Với cơ sở dữ liệu đang dùng, [nâng cấp kho và bảo hành](docs/r
 - Chủ tiệm nhập linh kiện theo lô trong **Kho linh kiện**. Mỗi lô giữ nguyên giá nhập. Chọn lô để xem lịch sử giao dịch.
 - Trong chi tiết phiếu, nhân viên xuất linh kiện hoặc hoàn về đúng lô. Khi hủy phiếu, kiểm tra và hoàn các linh kiện thực tế còn dùng được.
 - Chủ tiệm đặt thời hạn bảo hành và tổng chi phí khác trên phiếu. Khách kiểm tra hạn bảo hành qua trang tra cứu hoặc phiếu in.
-- Thống kê và Excel tính lãi gộp ước tính theo tuần giao máy. Giá trị báo giá đã duyệt trừ giá vốn linh kiện còn trên phiếu và chi phí khác. Phiếu thiếu báo giá hoặc chi phí tính khoản thiếu bằng 0. Sửa chi phí hay hoàn kho sau giao máy sẽ cập nhật số liệu của tuần giao.
+- Lãi gộp ước tính bằng doanh thu theo tuần giao máy trừ giá vốn linh kiện và chi phí khác. Phiếu giao trước khi có chức năng thu tiền dùng báo giá đã duyệt nếu có.
 
 ## RepairDesk v1.5
 
 - Danh sách phiếu hiển thị số máy quá hạn, hẹn hôm nay và ngày mai theo giờ Việt Nam. Số liệu toàn cửa hàng tự cập nhật mỗi 5 phút. Chọn một nhóm để lọc cùng trạng thái và người phụ trách.
-- Chủ tiệm vào **Thống kê** để so sánh phiếu mới, máy đã giao và giá trị báo giá đã duyệt theo tuần giao máy. Số tiền thực thu có thể khác. Chọn **Xuất Excel** để tải báo cáo tổng quan và 8 tuần gần nhất.
+- Chủ tiệm vào **Thống kê** để xem doanh thu và **Xuất Excel** cho 8 tuần gần nhất. Mỗi phiếu chỉ tính lần giao cuối và chỉ khi còn ở trạng thái Đã giao.
 - Từ v1.4, biểu mẫu nhận máy lưu nháp trong tab hiện tại, ngoại trừ ảnh. Khi có phiếu đang mở cùng serial hoặc IMEI, nhân viên cần kiểm tra trước khi tạo thêm.
 
 ## RepairDesk v1.3
@@ -68,9 +68,7 @@ Với cơ sở dữ liệu đã chạy v1.3, áp dụng [nâng cấp tài khoả
 
 ### Quy trình trạng thái
 
-Đã nhận → Đang kiểm tra → Chờ duyệt giá → Đang sửa → Kiểm tra sau sửa → Chờ nhận máy → Đã giao.
-
-Xem [bảng chuyển trạng thái](docs/requirements.md) để xử lý chờ linh kiện, từ chối, hủy hoặc làm lại.
+Chọn trực tiếp **Đã nhận**, **Đang kiểm tra**, **Đã xong**, **Đã giao** hoặc **Đã hủy**. Có thể giao ngay từ lúc tiếp nhận. Khi giao cần xác nhận đã thu đủ tiền mặt, chuyển khoản hoặc kết hợp sau khi trừ cọc. Chỉ chủ tiệm có thể mở lại phiếu đã giao. Xem [quy tắc thanh toán](docs/requirements.md#quy-trình-đang-chạy).
 
 ## Công nghệ
 
@@ -134,7 +132,7 @@ Sau khi cài phụ thuộc, kiểm tra từ thư mục gốc bằng `node --test
 
 ## Chạy toàn bộ bằng Docker Compose
 
-Trong **Tạo phiếu → Giá dự kiến**, bật “Thêm giá dự kiến vào phiếu nhận máy” để nhập hạng mục, số lượng, đơn giá và giảm giá. Sau khi chuyển sang Đang kiểm tra, nhân viên có thể chỉnh và lập báo giá từ các dòng đã nhập. Phiếu in dùng bản mới nhất và hiển thị cọc, số còn lại khi đã duyệt.
+Trong **Tạo phiếu → Giá dự kiến**, nhập hạng mục, số lượng, đơn giá, giảm giá và tiền cọc. Chọn **Lưu phiếu** hoặc **Lưu & In phiếu** để mở bản in. Có thể chốt giá khi giao, lưu giá đã thống nhất tại quầy hoặc gửi khách duyệt.
 
 Cách này chạy cả database, backend và giao diện (qua Nginx) trong container, gần với môi trường triển khai thật.
 
@@ -208,7 +206,8 @@ Cách `backup.sh` làm việc:
 | GET | `/api/tickets` | Đã đăng nhập | Danh sách, lọc, tìm kiếm, phân trang |
 | POST | `/api/tickets` | Đã đăng nhập | Tạo phiếu |
 | GET | `/api/tickets/:id` | Đã đăng nhập | Chi tiết, lịch sử, các trạng thái được phép chuyển tới |
-| PATCH | `/api/tickets/:id/status` | Đã đăng nhập | Đổi trạng thái |
+| PATCH | `/api/tickets/:id/status` | Đã đăng nhập | Đổi trạng thái theo `from`, `revision` và xác nhận `payment` khi giao |
+| POST | `/api/tickets/:id/refund` | Đã đăng nhập | Xác nhận đã hoàn toàn bộ `amount` bằng số cọc trên phiếu hủy |
 | POST | `/api/track` | Công khai, giới hạn tần suất | Khách tra cứu bằng mã phiếu và 4 số cuối |
 | POST | `/api/track/decision` | Công khai, giới hạn tần suất | Phản hồi theo phiên bản và đủ số điện thoại |
 | GET | `/api/tickets/notifications`, `/api/tickets/deadlines` | Đã đăng nhập | Thông báo và lịch hẹn |

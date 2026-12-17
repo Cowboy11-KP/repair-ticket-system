@@ -2,7 +2,7 @@ const express = require('express');
 const { createHash } = require('node:crypto');
 const pool = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
-const { STATUSES, TRANSITIONS, canTransition } = require('../utils/statusFlow');
+const { STATUSES, nextStatuses, grouped } = require('../utils/statusFlow');
 const { generateTicketCode } = require('../utils/ticketCode');
 const { cleanString, parseId } = require('../utils/validate');
 
@@ -65,6 +65,11 @@ router.post('/', async (req, res) => {
     }
     const extra = await workshop.intake(conn, body);
     const estimate = body.estimate == null ? null : workshop.quoteValues(body.estimate);
+    const deposit = body.deposit ?? 0;
+    if (!Number.isSafeInteger(deposit) || deposit < 0 || deposit > (estimate?.total ?? 0)) {
+      throw Object.assign(new Error('Tiền cọc không được vượt tổng tiền.'), { status: 400 });
+    }
+    extra.deposit = deposit;
     if (extra.serial_no) {
       const [open] = await conn.execute(
         `SELECT id, code, status FROM tickets
@@ -148,8 +153,9 @@ router.get('/', async (req, res) => {
     if (!STATUSES.includes(status)) {
       return res.status(400).json({ error: 'Trang thai khong hop le' });
     }
-    where.push('status = ?');
-    params.push(status);
+    const choices = STATUSES.filter(s => grouped(s) === status || s === status);
+    where.push('status IN (' + choices.map(() => '?').join(',') + ')');
+    params.push(...choices);
   }
   if (req.query.assignee) {
     const who = req.query.assignee;
@@ -211,9 +217,10 @@ router.get('/:id', async (req, res) => {
     }
     const [history] = await pool.execute(
       `SELECT h.id, h.kind, h.photo IS NOT NULL AS has_photo, h.from_status, h.to_status, h.note, h.is_internal,
-              h.changed_at, u.username AS changed_by
+              h.changed_at, u.username AS changed_by, p.total, p.deposit, p.cash, p.transfer
          FROM ticket_history h
          JOIN users u ON u.id = h.changed_by
+         LEFT JOIN delivery_payments p ON p.history_id=h.id
         WHERE h.ticket_id = ?
         ORDER BY h.changed_at, h.id`,
       [id]
@@ -223,12 +230,19 @@ router.get('/:id', async (req, res) => {
     const [[estimate]] = await pool.execute(
       'SELECT items, discount, total FROM ticket_estimates WHERE ticket_id=?', [id]);
     rows[0].estimate = estimate || null;
+    rows[0].revision = history.reduce((max, h) => Math.max(max, h.id), 0);
+    const last = history.findLast(h => h.kind === 'status' && h.to_status === 'delivered');
+    if (last?.total != null) {
+      const { total, deposit, cash, transfer, changed_at, changed_by: username } = last;
+      rows[0][rows[0].status === 'delivered' ? 'payment' : 'previous_payment'] =
+        { total, deposit, cash, transfer, changed_at, username };
+    }
     // allowed_next: cac trang thai duoc phep chuyen toi, de giao dien chi hien nut hop le
     res.json({
       ticket: { ...rows[0], warranty: rows[0].status === 'cancelled' ? null : await inventory.warranty(id) }, quotes,
       usage: await inventory.usage(id, req.user.role === 'owner'),
       history: timeline(history, quotes),
-      allowed_next: TRANSITIONS[rows[0].status] || [],
+      allowed_next: nextStatuses(rows[0].status, req.user.role),
     });
   } catch (err) {
     console.error('Loi lay chi tiet phieu:', err.message);
@@ -260,7 +274,7 @@ router.patch('/:id/status', async (req, res) => {
 
     // Khoa dong phieu de hai nguoi doi trang thai cung luc khong de len nhau
     const [rows] = await conn.execute(
-      'SELECT status FROM tickets WHERE id = ? FOR UPDATE',
+      'SELECT status,deposit FROM tickets WHERE id = ? FOR UPDATE',
       [id]
     );
     if (rows.length === 0) {
@@ -269,20 +283,59 @@ router.patch('/:id/status', async (req, res) => {
     }
 
     const current = rows[0].status;
-    if (!canTransition(current, status)) {
+    if (req.body.revision != null || current === 'delivered' || status === 'delivered') {
+      const [[{ revision }]] = await conn.execute('SELECT MAX(id) AS revision FROM ticket_history WHERE ticket_id=?', [id]);
+      if (req.body.revision !== revision) {
+        await conn.rollback();
+        return res.status(409).json({ error: 'Phiếu vừa thay đổi. Kiểm tra lại trước khi lưu.' });
+      }
+    }
+    if (current === 'delivered' && req.user.role !== 'owner') {
+      await conn.rollback();
+      return res.status(403).json({ error: 'Chỉ chủ tiệm được mở lại phiếu đã giao.' });
+    }
+    if (!nextStatuses(current, req.user.role).includes(status) ||
+        (req.body.from !== undefined && req.body.from !== current)) {
       await conn.rollback();
       return res
         .status(409)
         .json({ error: 'Khong the chuyen trang thai nay', from: current, to: status });
     }
 
+    const [[latest]] = await conn.execute('SELECT id,total,decision FROM quotes WHERE ticket_id=? ORDER BY id DESC LIMIT 1', [id]);
+    let payment;
+    if (status === 'delivered') {
+      const [[estimate]] = await conn.execute('SELECT total FROM ticket_estimates WHERE ticket_id=?', [id]);
+      const total = latest ? latest.total : estimate?.total;
+      const { cash, transfer, confirmed, quote_id } = req.body.payment || {};
+      const deposit = rows[0].deposit;
+      if (total == null || (latest && !['pending','approved'].includes(latest.decision)) ||
+          quote_id !== (latest?.id ?? null) || req.body.from !== current ||
+          req.body.payment?.total !== total || req.body.payment?.deposit !== deposit) {
+        await conn.rollback();
+        return res.status(409).json({ error: 'Cần kiểm tra lại giá và tiền cọc trước khi giao máy.' });
+      }
+      if (confirmed !== true || ![cash,transfer].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          cash + transfer !== total - deposit) {
+        await conn.rollback();
+        return res.status(400).json({ error: 'Cần xác nhận đã thu đủ số tiền còn lại.' });
+      }
+      if (latest?.decision === 'pending') {
+        await conn.execute("UPDATE quotes SET decision='approved',decided_by=?,decided_at=UTC_TIMESTAMP() WHERE id=?", [req.user.id,latest.id]);
+      }
+      payment = { total, deposit, cash, transfer };
+    }
+    if (status === 'cancelled' && latest?.decision === 'pending') {
+      await conn.execute("UPDATE quotes SET decision='superseded' WHERE id=?", [latest.id]);
+    }
     await conn.execute('UPDATE tickets SET status = ? WHERE id = ?', [status, id]);
-    await conn.execute(
+    const [event] = await conn.execute(
       `INSERT INTO ticket_history
          (ticket_id, from_status, to_status, note, is_internal, changed_by)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [id, current, status, cleanNote, isInternal === true ? 1 : 0, req.user.id]
     );
+    if (payment) await conn.query('INSERT INTO delivery_payments SET ?', [{ history_id: event.insertId, ...payment }]);
 
     await conn.commit();
     res.json({ id, status });

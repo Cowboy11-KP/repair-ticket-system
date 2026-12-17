@@ -1,5 +1,6 @@
 import { readPhoto } from '../utils/readPhoto.js'
 import { QuoteFields } from '../components/Workshop.jsx'
+import { dong } from '../utils/format.js'
 import { quotePayload } from '../utils/quote.js'
 import { CustomerSearch } from './CustomersPage.jsx'
 import { PlanFields, PhotoField } from '../components/WorkFields.jsx'
@@ -46,6 +47,7 @@ function IntakeForm({ storageKey }) {
   const [duplicate, setDuplicate] = useState(null)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const total = form.estimate ? form.estimate.items.reduce((sum, row) => sum + row.price * row.qty, 0) - form.estimate.discount : 0
 
   const setForm = useCallback(change => {
     const next = change(latest.current)
@@ -83,11 +85,13 @@ function IntakeForm({ storageKey }) {
       return
     }
 
+    const print = e.nativeEvent.submitter?.value === 'print'
     setSubmitting(true)
     try {
       const created = await createTicket({
         ...form, photo: await readPhoto(e.currentTarget.elements.photo.files[0]),
         estimate: form.estimate ? quotePayload(form.estimate) : undefined,
+        deposit: form.estimate ? Number(form.deposit || 0) : 0,
         confirm_duplicate_id: duplicate?.id,
         customer_name: form.customer_name.trim(),
         customer_phone: form.customer_phone.trim(),
@@ -95,7 +99,7 @@ function IntakeForm({ storageKey }) {
         issue_description: form.issue_description.trim(),
       })
       writeDraft(storageKey, null)
-      navigate(`/tickets/${created.id}`, { state, replace: true })
+      navigate(`/tickets/${created.id}${print ? '/print' : ''}`, { state, replace: true })
     } catch (err) {
       if (err.status === 409 && err.duplicate) setDuplicate(err.duplicate)
       else if (!err.status) setError(err.message)
@@ -177,11 +181,15 @@ function IntakeForm({ storageKey }) {
             <label className="inline"><input type="checkbox" name="include_estimate" checked={!!form.estimate}
               onChange={e => {
                 const estimate = e.target.checked ? { items: [{ label: '', qty: 1, price: '' }], discount: 0 } : null
-                setForm(old => ({ ...old, estimate }))
+                setForm(old => ({ ...old, estimate, deposit: '' }))
               }} />Thêm giá dự kiến vào phiếu nhận máy</label>
-            <small className="muted">Có thể bỏ qua. Khách sẽ duyệt báo giá chính thức sau khi kiểm tra máy.</small>
-            {form.estimate && <QuoteFields value={form.estimate}
-              onChange={estimate => setForm(old => ({ ...old, estimate }))} />}
+            <small className="muted">Có thể bổ sung giá sau. Chỉ nhập tiền cọc đã nhận từ khách.</small>
+            {form.estimate && <>
+              <QuoteFields value={form.estimate} onChange={estimate => setForm(old => ({ ...old, estimate }))} />
+              <label>Đã nhận cọc (đ)<input name="deposit" type="number" min="0" max={Math.max(0,total)}
+                placeholder="0" value={form.deposit ?? ''} onChange={update('deposit')} /></label>
+              <strong>Còn lại {dong(total - (form.deposit || 0))}</strong>
+            </>}
           </section>
           <h2>Phân công và lịch hẹn</h2>
           <PlanFields value={form} setValue={setForm} />
@@ -193,8 +201,9 @@ function IntakeForm({ storageKey }) {
 
           <button type="submit" disabled={submitting}>
             <TicketPlus aria-hidden="true" />
-            {submitting ? 'Đang tạo…' : 'Tạo phiếu'}
+            {submitting ? 'Đang lưu…' : 'Lưu phiếu'}
           </button>
+          <button type="submit" value="print" className="secondary" disabled={submitting}>Lưu &amp; In phiếu</button>
         </fieldset>
       </form>
     </div>

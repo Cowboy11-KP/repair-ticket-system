@@ -1,23 +1,11 @@
-// Cac trang thai trong database (giao dien se hien thi tieng Viet)
-// received: Da nhan, checking: Dang kiem tra, waiting_parts: Cho linh kien,
-// done: Da xong, delivered: Da giao, cancelled: Huy
-// Approval and refusal are recorded by the quote handler, not by a manual status change.
-const TRANSITIONS = {
-  received: ['checking', 'cancelled'],
-  checking: ['cancelled'],
-  awaiting_approval: [],
-  repairing: ['waiting_parts', 'quality_check', 'cancelled'],
-  waiting_parts: ['repairing', 'cancelled'],
-  quality_check: ['repairing', 'done'],
-  done: ['delivered', 'checking'],
-  delivered: [],
-  cancelled: [],
-};
+const stages = ['received', 'checking', 'done', 'delivered', 'cancelled'];
+const legacy = ['awaiting_approval', 'repairing', 'waiting_parts', 'quality_check'];
+const STATUSES = [...stages, ...legacy];
+const grouped = status => legacy.includes(status) ? 'checking' : status;
 
-const STATUSES = Object.keys(TRANSITIONS);
-
-function canTransition(from, to) {
-  return (TRANSITIONS[from] || []).includes(to);
+function nextStatuses(from, role) {
+  if (!STATUSES.includes(from) || (from === 'delivered' && role !== 'owner')) return [];
+  return stages.filter(s => s !== grouped(from));
 }
 
-module.exports = { TRANSITIONS, STATUSES, canTransition };
+module.exports = { STATUSES, stages, grouped, nextStatuses };

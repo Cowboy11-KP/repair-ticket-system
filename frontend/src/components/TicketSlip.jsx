@@ -31,7 +31,8 @@ export default function TicketSlip({ ticket, trackUrl, quote }) {
 
       <p className="print-label">Mô tả lỗi</p>
       <div className="print-issue">{ticket.issue_description}</div>
-      {quote && <QuoteSummary quote={quote} deposit={ticket.deposit} />}
+      {quote && <QuoteSummary quote={quote} payment={ticket.payment} cancelled={ticket.status === 'cancelled'}
+        deposit={ticket.status === 'delivered' && !ticket.payment ? null : ticket.deposit} />}
 
       <p className="print-note">
         <QRCodeSVG size={112} marginSize={4} value={trackUrl + '?code=' + encodeURIComponent(ticket.code)} />

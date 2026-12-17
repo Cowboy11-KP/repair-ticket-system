@@ -1,34 +1,46 @@
 import Workshop from '../components/Workshop.jsx'
 import { WorkMeta } from '../components/WorkFields.jsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { History, Printer, ClipboardList, RefreshCw } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import BackLink from '../components/BackLink.jsx'
 import { useTicket } from '../hooks/useTicket.js'
 import { changeTicketStatus } from '../services/ticketService.js'
 import { STATUS_LABELS } from '../constants.js'
-import { formatDateTime } from '../utils/format.js'
+import { dong, formatDateTime } from '../utils/format.js'
 
 // Form doi trang thai: chi hien cac trang thai server cho phep chuyen toi
-function StatusForm({ ticketId, allowedNext, onChanged }) {
-  const [status, setStatus] = useState('')
+function StatusForm({ ticket, quote, allowedNext, onChanged }) {
+  const dialog = useRef(null)
+  const bill = quote || ticket.estimate
+  const priced = bill && (!quote || ['approved','pending'].includes(quote.decision))
+  const due = priced ? bill.total - ticket.deposit : 0
+  const [method, setMethod] = useState('cash')
+  const [split, setSplit] = useState('')
+  const cash = method === 'cash' ? due : method === 'mixed' ? Number(split) : 0
   const [note, setNote] = useState('')
   const [isInternal, setIsInternal] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  async function handleSubmit(e) {
-    e.preventDefault()
-    if (status === 'cancelled' && !window.confirm('Xác nhận hủy phiếu?')) return
+  async function save(status) {
+    if (submitting) return
+    if (ticket.status === 'delivered' && !window.confirm('Mở lại phiếu sẽ loại lần giao này khỏi doanh thu. Hệ thống không tự hoàn tiền. Tiếp tục?')) return
+    if (status === 'cancelled' && !window.confirm('Xác nhận hủy phiếu? Tiền cọc nếu có cần hoàn riêng.')) return
     setError('')
     setSubmitting(true)
     try {
-      await changeTicketStatus(ticketId, {
+      await changeTicketStatus(ticket.id, {
         status,
+        from: ticket.status,
+        revision: ticket.revision,
+        payment: status === 'delivered' ? {
+          confirmed: true, total: bill.total, deposit: ticket.deposit,
+          quote_id: quote?.id ?? null, cash, transfer: due - cash,
+        } : undefined,
         note: note.trim() || undefined,
         isInternal,
       })
-      setStatus('')
       setNote('')
       setIsInternal(false)
       onChanged()
@@ -37,7 +49,7 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
         setError('Không thể chuyển sang trạng thái này, dữ liệu có thể vừa thay đổi. Đang tải lại.')
         onChanged()
       } else if (err.status === 400) {
-        setError('Ghi chú không hợp lệ (tối đa 1000 ký tự)')
+        setError(err.message)
       } else {
         setError('Không thể đổi trạng thái, vui lòng thử lại')
       }
@@ -51,18 +63,44 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
   }
 
   return (
-    <form className="card form-card" onSubmit={handleSubmit}>
+    <section className="card form-card">
       <h2><RefreshCw aria-hidden="true" />Đổi trạng thái</h2>
 
-      <label>
-        Trạng thái mới
-        <select name="status" value={status} onChange={(e) => setStatus(e.target.value)} required>
-          <option value="">Chọn trạng thái</option>
-          {allowedNext.map((s) => (
-            <option key={s} value={s}>{STATUS_LABELS[s] || s}</option>
-          ))}
-        </select>
-      </label>
+      {ticket.status === 'delivered' && <p>Chủ tiệm · Chọn trạng thái để mở lại phiếu.</p>}
+      <div className="stage-actions">
+        {allowedNext.map(s => <button key={s} type="button" disabled={submitting || (s === 'delivered' && !priced)}
+          className={s === 'delivered' ? '' : 'secondary'}
+          onClick={() => s === 'delivered' ? dialog.current.showModal() : save(s)}>
+          {STATUS_LABELS[s]}
+        </button>)}
+      </div>
+      {!priced && <p className="muted">Cần có giá trước khi giao. Nếu miễn phí, nhập hạng mục 0 đ.</p>}
+      {priced && <dialog className="checkout" ref={dialog} aria-labelledby="checkout-title">
+        <form onSubmit={e => { e.preventDefault(); dialog.current.close(); save('delivered') }}>
+          <h2 id="checkout-title">Xác nhận giao máy và thanh toán</h2>
+          <div>Tổng chi phí <strong>{dong(bill.total)}</strong></div>
+          <div>Đã đặt cọc <strong>{dong(ticket.deposit)}</strong></div>
+          <div className="due">{ticket.previous_payment ? 'Phần ngoài cọc' : 'Cần thu thêm'} <strong>{dong(due)}</strong></div>
+          {ticket.previous_payment && <p role="alert">Lần giao trước đã ghi nhận {dong(ticket.previous_payment.total)}.
+            Đối chiếu tiền thực nhận, tránh thu lại. Nhập tổng tiền ngoài cọc của cả phiếu.</p>}
+          {quote?.decision === 'pending' && <p>Thao tác này cũng xác nhận khách đồng ý báo giá #{quote.id} tại quầy.</p>}
+          {!quote && <p>Xác nhận khách đồng ý dùng giá dự kiến làm giá cuối cùng.</p>}
+          {due > 0 && <label>Phương thức thanh toán
+            <select name="method" value={method} onChange={e => setMethod(e.target.value)}>
+              <option value="cash">Tiền mặt</option>
+              <option value="transfer">Chuyển khoản</option>
+              {due > 1 && <option value="mixed">Kết hợp</option>}
+            </select>
+          </label>}
+          {method === 'mixed' && <>
+            <label>Tiền mặt (đ)<input name="cash" type="number" min="1" max={due-1} required value={split}
+              onChange={e => setSplit(e.target.value)} /></label>
+            <div>Chuyển khoản <strong>{dong(due-cash)}</strong></div>
+          </>}
+          <button type="button" className="secondary" onClick={() => dialog.current.close()}>Quay lại</button>
+          <button disabled={submitting}>Xác nhận đã thu đủ và giao máy</button>
+        </form>
+      </dialog>}
 
       <label>
         Ghi chú (không bắt buộc)
@@ -85,10 +123,7 @@ function StatusForm({ ticketId, allowedNext, onChanged }) {
 
       {error && <p role="alert" className="error">{error}</p>}
 
-      <button type="submit" disabled={submitting || !status}>
-        {submitting ? 'Đang lưu…' : 'Cập nhật'}
-      </button>
-    </form>
+    </section>
   )
 }
 
@@ -140,9 +175,12 @@ export default function TicketDetailPage() {
         </div>
 
         <div>
-          {ticket.status === 'checking' && <p>Lập báo giá bên dưới để chuyển sang chờ duyệt.</p>}
-          {ticket.status === 'awaiting_approval' ? <p>Ghi nhận quyết định của khách trong mục báo giá bên dưới.</p>
-            : <StatusForm key={ticket.status} ticketId={ticket.id} allowedNext={allowedNext} onChanged={reload} />}
+          {ticket.payment && <div className="card">
+            <h2>Đã thanh toán · {dong(ticket.payment.total)}</h2>
+            <p>Cọc {dong(ticket.payment.deposit)} · Tiền mặt {dong(ticket.payment.cash)} · Chuyển khoản {dong(ticket.payment.transfer)}</p>
+            <small>{ticket.payment.username} · {formatDateTime(ticket.payment.changed_at)}</small>
+          </div>}
+          <StatusForm key={ticket.status + '-' + ticket.revision} ticket={ticket} quote={data.quotes[0]} allowedNext={allowedNext} onChanged={reload} />
         </div>
 
       </div>
@@ -169,6 +207,7 @@ export default function TicketDetailPage() {
               </td>
               <td data-label="Ghi chú">
                 {h.note}
+                {h.total != null && <div>Đã thu {dong(h.total)} · Cọc {dong(h.deposit)} · Tiền mặt {dong(h.cash)} · Chuyển khoản {dong(h.transfer)}</div>}
                 {!!h.has_photo && <a href={'/api/tickets/' + ticket.id + '/photos/' + h.id} target="_blank" rel="noreferrer">
                   <img className="work-photo" loading="lazy" alt="Ảnh thiết bị" src={'/api/tickets/' + ticket.id + '/photos/' + h.id} />
                 </a>}

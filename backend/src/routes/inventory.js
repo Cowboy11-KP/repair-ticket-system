@@ -58,9 +58,10 @@ async function warranty(id) {
   const [[row]] = await pool.execute(
     `SELECT r.warranty_days AS days,
        DATE_FORMAT(DATE_ADD(DATE(h.changed_at + INTERVAL 7 HOUR), INTERVAL r.warranty_days DAY), '%Y-%m-%d') AS until_date
-     FROM repair_terms r LEFT JOIN ticket_history h ON h.ticket_id=r.ticket_id
+     FROM repair_terms r JOIN tickets t ON t.id=r.ticket_id
+     LEFT JOIN ticket_history h ON h.ticket_id=r.ticket_id AND t.status='delivered'
        AND h.kind='status' AND h.to_status='delivered'
-     WHERE r.ticket_id=? AND r.warranty_days>0 LIMIT 1`, [id]);
+     WHERE r.ticket_id=? AND r.warranty_days>0 ORDER BY h.id DESC LIMIT 1`, [id]);
   if (!row) return null;
   const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
   return { ...row, active: !!row.until_date && row.until_date >= today };

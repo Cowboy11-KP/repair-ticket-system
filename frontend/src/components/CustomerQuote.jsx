@@ -40,7 +40,7 @@ export default function CustomerQuote({ ticket, refresh }) {
     <div className="price-line total">Tổng cộng<strong>{dong(q.total)}</strong></div>
     {q.decision === 'approved' && <p>Đã đồng ý báo giá.</p>}
     {q.decision === 'rejected' && <p>Đã từ chối báo giá.</p>}
-    {q.decision === 'pending' && ticket.status === 'awaiting_approval' && !sent && (
+    {q.decision === 'pending' && !['delivered','cancelled'].includes(ticket.status) && !sent && (
       !choice ? <div className="response-actions">
         <button onClick={() => setChoice('approved')}>Đồng ý sửa</button>
         <button className="secondary" onClick={() => setChoice('rejected')}>Từ chối</button>

@@ -2,7 +2,7 @@ const express = require('express');
 const pool = require('../db/pool');
 const { countDeadlines } = require('../utils/deadlines');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { STATUSES } = require('../utils/statusFlow');
+const { stages, grouped } = require('../utils/statusFlow');
 const { buildWeekStarts, toUtcCutoff, fillWeeks } = require('../utils/stats');
 
 const router = express.Router();
@@ -41,23 +41,31 @@ router.get('/', async (req, res) => {
     const deliveredAt = 'DATE_ADD(h.changed_at, INTERVAL 7 HOUR)';
     const [deliveries] = await pool.query(
       `SELECT DATE_FORMAT(DATE_SUB(DATE(${deliveredAt}), INTERVAL WEEKDAY(${deliveredAt}) DAY), '%Y-%m-%d') AS week_start,
-              COUNT(*) AS delivered, COALESCE(SUM(q.total), 0) AS amount,
+              COUNT(*) AS delivered, SUM(COALESCE(p.total,q.total,0)) AS amount,
               SUM(COALESCE(r.other_cost,0) + COALESCE((
                 SELECT SUM(-m.delta * CAST(l.unit_cost AS SIGNED))
                 FROM part_moves m JOIN part_lots l ON l.id=m.lot_id WHERE m.ticket_id=h.ticket_id
               ),0)) AS cost
        FROM ticket_history h
+       JOIN tickets t ON t.id=h.ticket_id AND t.status='delivered'
+       LEFT JOIN delivery_payments p ON p.history_id=h.id
        LEFT JOIN repair_terms r ON r.ticket_id=h.ticket_id
        LEFT JOIN quotes q ON q.id = (
          SELECT MAX(id) FROM quotes WHERE ticket_id = h.ticket_id AND decision = 'approved'
        )
        WHERE h.kind = 'status' AND h.to_status = 'delivered' AND h.changed_at >= ?
+         AND h.id=(SELECT MAX(d.id) FROM ticket_history d WHERE d.ticket_id=t.id
+                   AND d.kind='status' AND d.to_status='delivered')
        GROUP BY week_start ORDER BY week_start`,
       [cutoff]
     );
     const weekly = new Map(deliveries.map(row => [row.week_start, row]));
-    const statusCounts = new Map(statusRows.map((r) => [r.status, Number(r.count)]));
-    const byStatus = STATUSES.map((status) => ({
+    const statusCounts = new Map();
+    for (const row of statusRows) {
+      const key = grouped(row.status);
+      statusCounts.set(key, (statusCounts.get(key) || 0) + Number(row.count));
+    }
+    const byStatus = stages.map((status) => ({
       status,
       count: statusCounts.get(status) || 0,
     }));

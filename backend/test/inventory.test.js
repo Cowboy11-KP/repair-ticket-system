@@ -103,7 +103,7 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
   const replies = await Promise.all([respond(payload), respond(payload)]);
   assert.deepEqual(replies.sort(), [200, 409]);
   const [quotes] = await conn.query('SELECT * FROM quotes WHERE ticket_id=2');
-  assert.equal(timeline([], quotes)[0].to_status, 'repairing');
+  assert.equal(timeline([], quotes)[0].kind, 'quote');
   assert.deepEqual((await notifications(pool)).map(row => row.kind), ['approved','today','warranty']);
   const [[updated]] = await conn.query('SELECT status,deposit FROM tickets WHERE id=2');
   assert.equal(updated.status, 'repairing');
@@ -131,11 +131,12 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
   });
   app.use('/api/tickets', require('../src/routes/tickets'));
   app.use('/api/users', require('../src/routes/users'));
-  if (process.env.RUN_MOBILE_WEB === '1') {
+  app.use('/api/stats', stats);
+  if (process.env.RUN_MOBILE_WEB === '1' || process.env.RUN_REACT_WEB === '1') {
     const web = resolve(__dirname, '../../frontend/dist');
     app.use('/mobile', require('express').static(resolve(__dirname, '../../mobile/build/web')));
     app.use(require('express').static(web));
-    app.get(/^\/(login|tickets|track)(\/.*)?$/, (_, res) => res.sendFile(resolve(web, 'index.html')));
+    app.get(/^\/(login|tickets|track|stats)(\/.*)?$/, (_, res) => res.sendFile(resolve(web, 'index.html')));
   }
   const server = app.listen(0, '127.0.0.1');
   await require('node:events').once(server, 'listening');
@@ -221,6 +222,71 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
     assert.equal(detail.ticket.status, 'received');
     assert.deepEqual(detail.ticket.estimate, { ...estimate, total: 550000 });
     assert.deepEqual(detail.quotes, []);
+  });
+  await t.test('delivery, payment lock, refund and revenue after reopening', async () => {
+    const estimate = { items: [{ label: 'Pin', qty: 1, price: 600000 }] };
+    assert.equal((await create(staff, { ...body, estimate, deposit: 600001 }, randomUUID())).status, 400);
+    const { id } = await (await create(staff, { ...body, estimate, deposit: 200000 }, randomUUID())).json();
+    const url = origin + '/api/tickets/' + id;
+    const read = async () => (await (await fetch(url, { headers: { cookie: staff } })).json()).ticket;
+    const send = (data, cookie = staff, path = 'status') => fetch(url + '/' + path, {
+      method: path === 'status' ? 'PATCH' : 'POST',
+      headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+    });
+    const revenue = async () => {
+      const result = await (await fetch(origin + '/api/stats', { headers: { cookie: owner } })).json();
+      assert.equal(result.by_status.length, 5);
+      return result.per_week.reduce((sum, week) => sum + week.amount, 0);
+    };
+    const start = await revenue();
+    const payment = { confirmed: true, total: 600000, deposit: 200000, cash: 100000, transfer: 300000, quote_id: null };
+    const delivery = { status: 'delivered', from: 'received', revision: (await read()).revision, payment };
+    assert.equal((await send({ ...delivery, payment: null })).status, 409);
+    assert.equal((await send({ ...delivery, payment: { ...payment, cash: 0 } })).status, 400);
+    assert.equal((await send({ ...delivery, payment: { ...payment, confirmed: false } })).status, 400);
+    const pair = await Promise.all([send(delivery), send(delivery)]);
+    assert.equal(pair.filter(r => r.ok).length, 1);
+    assert.equal((await read()).payment.transfer, 300000);
+    assert.equal(await revenue(), start + 600000);
+    assert.equal((await send(estimate, owner, 'quotes')).status, 409);
+    assert.equal((await send({ other_cost: 1, warranty_days: 0 }, owner, 'terms')).status, 409);
+    const reopen = { status: 'done', from: 'delivered', revision: (await read()).revision };
+    assert.equal((await send(reopen)).status, 403);
+    assert.equal((await send(reopen, owner)).status, 200);
+    assert.equal(await revenue(), start);
+    assert.equal((await send(delivery)).status, 409);
+    assert.equal((await send({ ...delivery, from: 'done', revision: (await read()).revision })).status, 200);
+    assert.equal(await revenue(), start + 600000);
+    assert.equal((await send({ ...reopen, status: 'cancelled', revision: (await read()).revision }, owner)).status, 200);
+    assert.equal((await send({ amount: 200000 }, staff, 'refund')).status, 200);
+    assert.equal((await send({ amount: 200000 }, staff, 'refund')).status, 409);
+    assert.equal((await read()).deposit, 0);
+    assert.equal(await revenue(), start);
+  });
+  await t.test('online approval preserves stage and cannot mutate a paid ticket', async () => {
+    const { id, code } = await (await create(staff, body, randomUUID())).json();
+    const url = origin + '/api/tickets/' + id;
+    const read = async () => (await (await fetch(url, { headers: { cookie: staff } })).json());
+    const send = (path, data) => fetch(url + '/' + path, {
+      method: path === 'status' ? 'PATCH' : 'POST',
+      headers: { cookie: staff, 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+    });
+    assert.equal((await send('status', { status: 'done' })).status, 200);
+    assert.equal((await send('quotes', { items: [{ label: 'Miễn phí', qty: 1, price: 0 }], previous: 0 })).status, 200);
+    const quote_id = (await read()).quotes[0].id;
+    const approval = { code, phone: body.customer_phone, quote_id, decision: 'approved' };
+    assert.equal(await respond(approval), 200);
+    const { ticket } = await read();
+    assert.equal(ticket.status, 'done');
+    assert.equal((await send('status', { status: 'delivered', from: 'done', revision: ticket.revision,
+      payment: { total: 0, deposit: 0, cash: 0, transfer: 0, quote_id, confirmed: true } })).status, 200);
+    assert.equal(await respond(approval), 409);
+  });
+  if (process.env.RUN_REACT_WEB === '1') await t.test('React checkout in Chrome', async () => {
+    const child = require('node:child_process').spawn(process.env.PYTHON || 'python',
+      [resolve(__dirname, 'checkout.py'), origin], { stdio: 'inherit', timeout: 90000 });
+    const [code] = await require('node:events').once(child, 'exit');
+    assert.equal(code, 0);
   });
   if (process.env.RUN_MOBILE_WEB === '1') await t.test('Playwright Flutter Web and React', async () => {
     const child = require('node:child_process').spawn(process.env.PYTHON || 'python',

@@ -177,7 +177,7 @@ export default function TrackPage() {
           <ol className="timeline">
             {result.history.map((h, i) => (
               <li key={i}>
-                <strong>{h.kind === 'note' ? 'Ghi chú' : STATUS_LABELS[h.to_status] || h.to_status}</strong>
+                <strong>{h.kind === 'note' ? 'Ghi chú' : h.kind === 'quote' ? 'Báo giá' : STATUS_LABELS[h.to_status] || h.to_status}</strong>
                 <span className="muted"> · {formatDateTime(h.changed_at)}</span>
                 {h.note && <div>{h.note}</div>}
               </li>
