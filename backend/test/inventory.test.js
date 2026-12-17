@@ -38,6 +38,9 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
   }
   Object.assign(process.env, { DB_HOST: options.host, DB_PORT: String(port), DB_USER: options.user,
     DB_PASSWORD: password, DB_NAME: 'repairdesk', DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true' });
+  for (let i = 0; i < 2; i++) {
+    await conn.query(readFileSync(resolve(__dirname, '../../db/upgrade-estimates.sql'), 'utf8'));
+  }
   pool = require('../src/db/pool');
   const { receive, move, terms, usage, warranty } = require('../src/routes/inventory');
   await conn.query(`INSERT INTO users(username,password_hash,role) VALUES ('tester','unused','owner');
@@ -205,6 +208,42 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
     const tracking = { code: first.code, phone_last4: '0000' };
     assert.equal((await post('', tracking)).status, 200);
     assert.equal((await post('', { ...tracking, phone_last4: '9999' })).status, 404);
+  });
+  await t.test('receipt tracking origin uses authenticated configuration only', async () => {
+    const url = origin + '/api/tickets/track-origin';
+    assert.equal((await fetch(url)).status, 401);
+    const read = async () => (await (await fetch(url, { headers: { cookie: staff } })).json()).origin;
+    const saved = { ...process.env };
+    try {
+      delete process.env.QUICK_TUNNEL_METRICS;
+      delete process.env.PUBLIC_TRACK_ORIGIN;
+      process.env.LAN_TRACK_IP = '8.8.8.8';
+      assert.equal(await read(), null);
+      process.env.LAN_TRACK_IP = '192.168.0.14';
+      assert.equal(await read(), 'http://192.168.0.14:8081');
+      process.env.PUBLIC_TRACK_ORIGIN = 'https://example.org';
+      assert.equal(await read(), 'https://example.org');
+      process.env.PUBLIC_TRACK_ORIGIN = 'https://example.org/path';
+      assert.equal(await read(), null);
+    } finally {
+      for (const k of ['QUICK_TUNNEL_METRICS', 'PUBLIC_TRACK_ORIGIN', 'LAN_TRACK_IP']) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+  await t.test('intake estimate is calculated independently of formal quotes', async () => {
+    const estimate = { items: [{ label: 'Pin', qty: 2, price: 300000 }], discount: 50000 };
+    const requestKey = randomUUID();
+    const invalid = { ...estimate, discount: 700000 };
+    assert.equal((await create(staff, { ...body, estimate: invalid }, requestKey)).status, 400);
+    const response = await create(staff, { ...body, estimate }, requestKey);
+    assert.equal(response.status, 201);
+    const { id } = await response.json();
+    const detail = await (await fetch(origin + '/api/tickets/' + id, { headers: { cookie: staff } })).json();
+    assert.equal(detail.ticket.status, 'received');
+    assert.deepEqual(detail.ticket.estimate, { ...estimate, total: 550000 });
+    assert.deepEqual(detail.quotes, []);
   });
   if (process.env.RUN_MOBILE_WEB === '1') await t.test('Playwright Flutter Web and React', async () => {
     const child = require('node:child_process').spawn(process.env.PYTHON || 'python',

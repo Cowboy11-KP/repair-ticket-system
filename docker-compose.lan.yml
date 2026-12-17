@@ -1,0 +1,8 @@
+# Optional demo on a trusted private Wi-Fi network. Customer portal only.
+services:
+  backend:
+    environment:
+      LAN_TRACK_IP: ${LAN_TRACK_IP:?Set LAN_TRACK_IP}
+  web:
+    ports:
+      - "${LAN_TRACK_IP:?Set LAN_TRACK_IP to the private IPv4 address of this machine}:8081:8081"

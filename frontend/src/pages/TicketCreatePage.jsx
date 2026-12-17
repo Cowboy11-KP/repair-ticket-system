@@ -1,4 +1,6 @@
 import { readPhoto } from '../utils/readPhoto.js'
+import { QuoteFields } from '../components/Workshop.jsx'
+import { quotePayload } from '../utils/quote.js'
 import { CustomerSearch } from './CustomersPage.jsx'
 import { PlanFields, PhotoField } from '../components/WorkFields.jsx'
 import { useCallback, useRef, useState } from 'react'
@@ -85,6 +87,7 @@ function IntakeForm({ storageKey }) {
     try {
       const created = await createTicket({
         ...form, photo: await readPhoto(e.currentTarget.elements.photo.files[0]),
+        estimate: form.estimate ? quotePayload(form.estimate) : undefined,
         confirm_duplicate_id: duplicate?.id,
         customer_name: form.customer_name.trim(),
         customer_phone: form.customer_phone.trim(),
@@ -169,6 +172,17 @@ function IntakeForm({ storageKey }) {
           </label>
 
           <PhotoField />
+          <h2>Giá dự kiến</h2>
+          <section className="wide estimate-entry">
+            <label className="inline"><input type="checkbox" name="include_estimate" checked={!!form.estimate}
+              onChange={e => {
+                const estimate = e.target.checked ? { items: [{ label: '', qty: 1, price: '' }], discount: 0 } : null
+                setForm(old => ({ ...old, estimate }))
+              }} />Thêm giá dự kiến vào phiếu nhận máy</label>
+            <small className="muted">Có thể bỏ qua. Khách sẽ duyệt báo giá chính thức sau khi kiểm tra máy.</small>
+            {form.estimate && <QuoteFields value={form.estimate}
+              onChange={estimate => setForm(old => ({ ...old, estimate }))} />}
+          </section>
           <h2>Phân công và lịch hẹn</h2>
           <PlanFields value={form} setValue={setForm} />
           {duplicate && <div className="wide duplicate-notice" key={duplicate.id}>

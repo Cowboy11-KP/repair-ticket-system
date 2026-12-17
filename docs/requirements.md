@@ -15,6 +15,7 @@ Phạm vi hiện tại là tiếp nhận máy, theo dõi sửa chữa và bàn g
 | NV09 | Nhân viên và chủ tiệm | Lập và in từng phiên bản báo giá. Chỉ quyết định trên bản đang chờ. Tiền cọc lũy kế không vượt tổng sau giảm giá. |
 | NV10 | Nhân viên và chủ tiệm | Mở Khách hàng, tìm tên, điện thoại hoặc serial. Nhận lại thiết bị mà không sao chép lỗi, ảnh, phụ kiện và tiền cọc của lần trước. |
 | NV11 | Khách và nhân viên | QR trên phiếu điền mã tra cứu và yêu cầu bốn số cuối. Tem QR nội bộ mở chi tiết sau khi đăng nhập. |
+| NV12 | Nhân viên và chủ tiệm | Có thể lưu giá dự kiến ngay khi nhận máy. Phiếu vẫn ở trạng thái Đã nhận. Báo giá chính thức cần kiểm tra và duyệt riêng. Phiếu in dùng báo giá mới nhất nếu có, nếu chưa có thì in giá dự kiến. |
 
 ## Quy trình đang chạy
 

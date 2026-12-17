@@ -14,6 +14,25 @@ $env:RUN_INVENTORY_DB='1'
 node --test backend/test/*.test.js backend/scripts/mobile-contract.cjs
 ```
 
+## QR tra cứu khi demo
+
+1. Sao lưu DB hiện có. Compose chạy estimates-init để bổ sung bảng ticket_estimates nếu thiếu, giữ nguyên phiếu và báo giá cũ. Cài thủ công cần chạy `db/upgrade-estimates.sql` trong database repairdesk trước khi cập nhật backend.
+2. Chạy `docker compose up --build`. Khi web healthy, quick-tunnel kết nối tới web:8081. Tìm dòng https://…trycloudflare.com trong terminal. Khi chạy nền, dùng `docker compose logs --tail 50 quick-tunnel`. Đường dẫn gốc chuyển đến /track. Cổng này chỉ phục vụ trang, tài nguyên và API tra cứu, phản hồi báo giá. Tem nội bộ vẫn trỏ về địa chỉ nhân viên đang mở.
+3. Từ localhost mở In phiếu. Backend đọc /ready và /quicktunnel trên cổng metrics nội bộ rồi thử HTTPS /track mà không gửi dữ liệu khách. Trang in kiểm tra lại mỗi 10 giây. Nếu có cảnh báo, kiểm tra bằng điện thoại trước khi in. Nếu DNS lỗi, thử `docker compose restart quick-tunnel` và xem lại log. Địa chỉ có thể đổi, QR trên giấy sẽ không tự cập nhật. Dừng bằng `docker compose stop quick-tunnel`. Đặt QUICK_TUNNEL=0 để tắt ở lượt khởi động tiếp theo.
+4. Nơi dùng thật nên đặt QUICK_TUNNEL=0 và PUBLIC_TRACK_ORIGIN=https://ten-mien-cua-ban trong .env, thay bằng tên miền HTTPS đã định tuyến. Dùng connector cố định theo mục dưới. Giữ trống PUBLIC_TRACK_ORIGIN khi thử tên miền tạm.
+
+### Dự phòng khi không có DNS công khai
+
+Chỉ dùng dữ liệu giả trên Wi-Fi riêng đáng tin cậy vì địa chỉ LAN dùng HTTP. Trong PowerShell chạy `ipconfig`, lấy IPv4 của Wi-Fi và thay địa chỉ ví dụ bên dưới. Để trống PUBLIC_TRACK_ORIGIN. Cổng 8081 chỉ mở trang khách trên IP này. Điện thoại phải cùng mạng và tường lửa phải cho phép kết nối.
+
+```powershell
+$env:LAN_TRACK_IP = '192.168.1.20'
+$env:QUICK_TUNNEL = '0'
+docker compose -f docker-compose.yml -f docker-compose.lan.yml up --build
+```
+
+Sau demo dừng Compose, mở cửa sổ PowerShell mới và chạy lại Compose mặc định để trở về Quick Tunnel.
+
 ## Docker Desktop và Cloudflare Tunnel
 
 Chạy Docker Desktop ở chế độ Linux containers, bật tự khởi động khi đăng nhập Windows. Đặt WEB_PORT=127.0.0.1:8080 và dùng NODE_ENV=production khi phục vụ HTTPS. Chỉ dùng một connector cho cấu hình đã chọn.

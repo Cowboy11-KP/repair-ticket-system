@@ -20,6 +20,13 @@
 .customer-search, .quote, .detail-grid { overflow-wrap: anywhere; }
 .quote-line { display: grid; gap: 12px; grid-template-columns: 2fr 1fr 1.5fr auto; align-items: end; }
 .quote p { justify-content: space-between; }
+.estimate-entry { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; }
+.estimate-entry > button { justify-self: start; }
+.estimate-entry > strong { color: var(--accent); text-align: right; }
+.estimate-entry .quote-line label { min-width: 0; }
+.print-sheet .quote { border-block: 1px solid #a7b5b9; padding-block: 5px; }
+.print-sheet .quote :is(h3,p) { margin: 2px 0; font-size: inherit; }
+.print-sheet .quote strong { white-space: nowrap; }
 .device-label { width: 55mm; margin: auto; text-align: center; color: black; background: white; overflow-wrap: anywhere; padding: 2mm; }
 .device-label svg { display: block; margin: auto; }
 @media (max-width: 720px) {
@@ -36,6 +43,12 @@
 
 .print-note:has(svg) { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; break-inside: avoid; }
 @media print {
+  .print-page .print-sheet { line-height: 1.24; }
+  .print-page .print-sheet h2 { margin: 4px 0; font-size: 13pt; }
+  .print-page .print-code { margin: 4px 0 8px; padding-block: 3px; font-size: 15pt; }
+  .print-page .print-sign div { padding-bottom: 36px; }
+  .print-page .print-issue { min-height: 0; padding: 4px; margin-bottom: 6px; }
+  .print-page .quote { font-size: 9pt; }
   .print-page .print-note { font-size: 9pt; }
   .print-page .print-fields { gap: 3px 10px; margin-bottom: 8px; }
   .print-page .print-sign { margin-top: 12px; }

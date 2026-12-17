@@ -4,6 +4,7 @@ import { api } from '../services/apiClient.js'
 import { formatDateTime, warrantyLabel } from '../utils/format.js'
 import { PhotoField, PlanFields } from './WorkFields.jsx'
 import { readPhoto } from '../utils/readPhoto.js'
+import { quotePayload } from '../utils/quote.js'
 
 const money = value => Number(value).toLocaleString('vi-VN') + ' đ'
 const decisions = { pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối', superseded: 'Đã thay thế' }
@@ -39,30 +40,39 @@ function Action({ ticket, reload, path, payload, children, title, reset }) {
   </form>
 }
 
-export function QuoteSummary({ quote }) {
+export function QuoteSummary({ quote, deposit }) {
   return <section className="quote">
-    <h3>Báo giá #{quote.id} · {decisions[quote.decision]}</h3>
-    <small>{formatDateTime(quote.created_at)}</small>
+    <h3>{quote.id ? `Báo giá #${quote.id} · ${decisions[quote.decision]}` : 'Giá dự kiến · Chưa duyệt sửa'}</h3>
+    {quote.created_at && <small>{formatDateTime(quote.created_at)}</small>}
     {quote.items.map((line,i) => <p key={i}>{line.label} · {line.qty} × {money(line.price)}
       <strong>{money(line.qty * line.price)}</strong></p>)}
     <p>Giảm giá <span>{money(quote.discount)}</span></p>
     <p>Tổng cộng <strong>{money(quote.total)}</strong></p>
+    {deposit != null && quote.decision === 'approved' &&
+      <p>Đã cọc {money(deposit)} <strong>Còn lại {money(quote.total - deposit)}</strong></p>}
   </section>
 }
 
 const blank = { label: '', price: '', qty: 1 }
 function Editor({ latest, ...props }) {
-  const [rows, setRows] = useState(latest?.items || [blank])
-  const [discount, setDiscount] = useState(latest?.discount || 0)
+  const [value, setValue] = useState(latest || props.ticket.estimate || { items: [blank], discount: 0 })
+  function payload() {
+    return { ...quotePayload(value), previous: latest?.id || 0 }
+  }
+  return <Action {...props} path="quotes" payload={payload} title={latest ? 'Lưu phiên bản mới' : 'Lập báo giá'}>
+    <QuoteFields value={value} onChange={setValue} />
+  </Action>
+}
+
+export function QuoteFields({ value, onChange }) {
+  const { items: rows, discount } = value
+  const setRows = items => onChange({ ...value, items })
+  const setDiscount = discount => onChange({ ...value, discount })
   const total = rows.reduce((sum,row) => sum + row.qty * row.price,0)
   function change(i, key, value) {
     setRows(rows.map((row,index) => i === index ? { ...row, [key]: value } : row))
   }
-  function payload() {
-    const items = rows.map(({label, qty, price}) => ({ label, qty: Number(qty), price: Number(price) }))
-    return { items, previous: latest?.id || 0, discount: Number(discount) }
-  }
-  return <Action {...props} path="quotes" payload={payload} title={latest ? 'Lưu phiên bản mới' : 'Lập báo giá'}>
+  return <>
     {rows.map((row,i) => <div key={i} className="quote-line">
       <label>Hạng mục {i+1}<input required maxLength={150} value={row.label} onChange={e => change(i,'label',e.target.value)} /></label>
       <label>Số lượng<input required type="number" min="1" max="999" value={row.qty} onChange={e => change(i,'qty',e.target.value)} /></label>
@@ -72,7 +82,7 @@ function Editor({ latest, ...props }) {
     <button type="button" className="secondary" disabled={rows.length >= 30} onClick={() => setRows([...rows,blank])}>Thêm hạng mục</button>
     <label>Giảm giá (đ)<input required type="number" min="0" max={total} value={discount} onChange={e => setDiscount(e.target.value)} /></label>
     <strong>Tổng cộng {money(total - discount)}</strong>
-  </Action>
+  </>
 }
 
 function RepairCosts({ ticket, quotes, usage, reload, open }) {
@@ -163,6 +173,10 @@ export default function Workshop({ ticket, quotes, usage, reload }) {
         </Action>
       </section>
     </div>
+    {!latest && ticket.estimate && <section className="card">
+      <QuoteSummary quote={ticket.estimate} />
+      {ticket.status === 'received' && <p>Chuyển sang Đang kiểm tra để lập báo giá chính thức.</p>}
+    </section>}
     {(latest || ticket.status === 'checking') && <section className="card">
       <h2>Báo giá và tiền cọc</h2>
       <p>Đã nhận cọc {money(ticket.deposit)}</p>

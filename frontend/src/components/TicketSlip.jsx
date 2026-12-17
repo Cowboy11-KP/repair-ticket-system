@@ -1,9 +1,10 @@
 import { QRCodeSVG } from 'qrcode.react'
+import { QuoteSummary } from './Workshop.jsx'
 import { SHOP_INFO } from '../constants.js'
 import { formatDateTime, warrantyLabel } from '../utils/format.js'
 
 // To phieu nhan may (chi hien thi). Khong in ghi chu noi bo hay lich su xu ly.
-export default function TicketSlip({ ticket, trackUrl }) {
+export default function TicketSlip({ ticket, trackUrl, quote }) {
   return (
     <article className="print-sheet">
       <h1>{SHOP_INFO.name}</h1>
@@ -30,6 +31,7 @@ export default function TicketSlip({ ticket, trackUrl }) {
 
       <p className="print-label">Mô tả lỗi</p>
       <div className="print-issue">{ticket.issue_description}</div>
+      {quote && <QuoteSummary quote={quote} deposit={ticket.deposit} />}
 
       <p className="print-note">
         <QRCodeSVG size={112} marginSize={4} value={trackUrl + '?code=' + encodeURIComponent(ticket.code)} />
