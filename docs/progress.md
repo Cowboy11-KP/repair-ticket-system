@@ -1,5 +1,7 @@
 # RepairDesk · Tiến độ đến 17/12/2026
 
+**P3c web · 17/12/2026** — Đã cài gói vi-VN cho Chrome QA và chạy Web Speech thật với âm thanh tổng hợp. Không có bản chép lời trong 4 lượt. Nhập tay sau lỗi đạt 4/4. [Cổng P3 chưa đạt](mobile-tasks.md).
+
 **P3b web · 17/12/2026** — Đã kiểm tra luồng nhập giọng nói bằng Playwright với nhận dạng mô phỏng. Chưa đạt cổng P3 vì thiếu số đo với micro thật. [Kết quả và kế hoạch đo](mobile-tasks.md).
 
 **P3a web · 17/12/2026** — Sau khi xác nhận nhập tay khi không dùng OCR và không lưu mã chưa duyệt, đã bổ sung rà soát mô tả tiếng Việt tại thiết bị. [Kết quả và giới hạn](mobile-tasks.md).

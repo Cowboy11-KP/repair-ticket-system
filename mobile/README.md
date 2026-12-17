@@ -4,6 +4,20 @@
 
 Dùng HTTPS hoặc localhost. Trong biểu mẫu nhận máy, chọn **Nhập giọng nói** rồi **Bắt đầu nói**. Cấp quyền micro nếu muốn, nói một câu rồi chọn **Dừng**. Kiểm tra lời gốc, sửa và chọn **Dùng mô tả này**. Hủy để giữ nguyên mô tả trước đó. Nếu trình duyệt thiếu nhận dạng cục bộ vi-VN hoặc quyền micro, nhập tay. Chưa bật chức năng này trong ứng dụng Android.
 
+### Đo thử nhận dạng cục bộ bằng Playwright
+
+Chạy riêng trong thư mục mobile với Chrome và môi trường Python 3.12 tách biệt. Hai lệnh tải mô hình và cài gói Chrome cần mạng. Hồ sơ Chrome thử nghiệm nằm trong thư mục tạm repairdesk-voice-bench. Không dùng hồ sơ cá nhân. Các phụ thuộc chỉ dùng cho QA.
+
+```powershell
+flutter build web --no-wasm-dry-run --no-web-resources-cdn --base-href /mobile/ --dart-define=IDEMPOTENT_INTAKE=true
+python -m pip install playwright==1.66.0 piper-tts==1.9.2
+python -m piper_tts.download_voices --download-dir $env:TEMP vi_VN-vais1000-medium
+python tool/install_voice_qa.py
+python tool/voice_qa.py "$env:TEMP\vi_VN-vais1000-medium.onnx"
+```
+
+Playwright phục vụ bản build tại 127.0.0.1, giả lập đăng nhập và chặn yêu cầu trang ngoài bộ tệp thử. Không tạo phiếu. Bốn câu tổng hợp luân phiên với dán văn bản. Đo từ thao tác bắt đầu nhập đến khi màn hình duyệt xuất hiện, gồm cả thời gian chờ tự động hóa. So sánh các từ sau khi bỏ dấu câu và phân biệt hoa thường, giữ dấu tiếng Việt. Báo riêng số lần không có bản chép lời và trả mã lỗi nếu có lần thất bại. Không suy ra tốc độ gõ, độ chính xác với người thật hoặc chấp nhận cổng P3 từ kết quả này.
+
 ## Rà soát mô tả tiếng Việt
 
 Sau khi nhập mô tả lỗi, chọn **Rà soát mô tả** để xem các cụm từ khớp với nhóm triệu chứng. Ví dụ, “Máy không lên nguồn; loa rè” gợi ý hai nhóm nguồn và âm thanh. Phần nội dung dự kiến in chỉ chuẩn hóa khoảng trắng và ngắt dòng sau dấu chấm phẩy. Nhân viên có thể chỉnh tay rồi chọn **Dùng mô tả này**, hoặc hủy để quay lại mà không thay đổi biểu mẫu.
