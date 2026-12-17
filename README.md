@@ -134,6 +134,8 @@ Sau khi cài phụ thuộc, kiểm tra từ thư mục gốc bằng `node --test
 
 ## Chạy toàn bộ bằng Docker Compose
 
+Khi chạy toàn bộ bằng `docker compose up`, dịch vụ `tunnel-url` in lại liên kết tra cứu hiện tại rồi thoát, kể cả khi quick-tunnel đã chạy sẵn. Nếu dùng `-d`, xem bằng `docker compose logs --tail 2 tunnel-url`. Chỉ chạy `docker compose up -d --build web` sẽ bỏ qua cả hai dịch vụ tunnel.
+
 Chạy `docker compose up --build` lần đầu sau cập nhật, sau đó dùng `docker compose up`. Mặc định Quick Tunnel đưa trang tra cứu và duyệt giá của khách lên Internet. Địa chỉ HTTPS tạm xuất hiện trong terminal hoặc `docker compose logs quick-tunnel`. Đặt `QUICK_TUNNEL=0` trong .env trước khi chạy nếu muốn giữ nội bộ hoặc dùng tên miền riêng. Xem [cách kiểm tra và demo qua Wi-Fi](docs/runbook.md#qr-tra-cứu-khi-demo).
 
 Trong **Tạo phiếu → Giá dự kiến**, bật “Thêm giá dự kiến vào phiếu nhận máy” để nhập hạng mục, số lượng, đơn giá và giảm giá. Sau khi chuyển sang Đang kiểm tra, nhân viên có thể chỉnh và lập báo giá từ các dòng đã nhập. Phiếu in dùng bản mới nhất và hiển thị cọc, số còn lại khi đã duyệt.
