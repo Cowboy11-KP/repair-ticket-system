@@ -33,7 +33,7 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
     }
   }
   assert.ok(conn, 'MySQL did not start');
-  for (const file of ['schema.sql', 'upgrade-v16.sql', 'upgrade-v16.sql']) {
+  for (const file of ['schema.sql', 'upgrade-v16.sql', 'upgrade-v16.sql', 'upgrade-intake.sql', 'upgrade-intake.sql']) {
     await conn.query(readFileSync(resolve(__dirname, '../../db', file), 'utf8'));
   }
   Object.assign(process.env, { DB_HOST: options.host, DB_PORT: String(port), DB_USER: options.user,
@@ -107,8 +107,33 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
   assert.equal(updated.deposit, 0);
 
   const app = require('express')();
+  app.use('/api/tickets', require('express').json({ limit: '900kb' }));
   app.use(require('express').json());
   app.use('/api/track', require('../src/routes/track'));
+  process.env.SESSION_SECRET = randomUUID();
+  app.use(require('cookie-parser')());
+  app.use('/api', require('../src/routes/auth'));
+  let lostTicket;
+  app.post('/api/tickets', (req, res, next) => {
+    if (!lostTicket && req.body.customer_name === 'Khách thử') {
+      const send = res.json.bind(res);
+      res.json = data => {
+        if (res.statusCode !== 201) return send(data);
+        lostTicket = data;
+        res.status(503);
+        return send({});
+      };
+    }
+    next();
+  });
+  app.use('/api/tickets', require('../src/routes/tickets'));
+  app.use('/api/users', require('../src/routes/users'));
+  if (process.env.RUN_MOBILE_WEB === '1') {
+    const web = resolve(__dirname, '../../frontend/dist');
+    app.use('/mobile', require('express').static(resolve(__dirname, '../../mobile/build/web')));
+    app.use(require('express').static(web));
+    app.get(/^\/(login|tickets|track)(\/.*)?$/, (_, res) => res.sendFile(resolve(web, 'index.html')));
+  }
   const server = app.listen(0, '127.0.0.1');
   await require('node:events').once(server, 'listening');
   t.after(() => server.close());
@@ -131,4 +156,89 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
   assert.equal(final.status, 'cancelled');
   assert.equal(final.quote.decision, 'rejected');
   assert.equal(final.history.at(-1).changed_by, 'Khách hàng');
+
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const passwordHash = await require('bcrypt').hash('fixture', 4);
+  await conn.execute("INSERT INTO users(username,password_hash,role) VALUES ('demo',?,'staff')", [passwordHash]);
+  await conn.execute('UPDATE users SET password_hash=? WHERE id=1', [passwordHash]);
+  async function login(username) {
+    const response = await fetch(origin + '/api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password: 'fixture' }),
+    });
+    assert.equal(response.status, 200);
+    return response.headers.get('set-cookie').split(';')[0];
+  }
+  const staff = await login('demo');
+  const owner = await login('tester');
+  const key = randomUUID();
+  const body = { customer_name: 'QA', customer_phone: '0900000000', device_type: 'PC', issue_description: 'Test' };
+  const create = (cookie, data = body, requestKey = key) => fetch(origin + '/api/tickets', {
+    method: 'POST', headers: { cookie, 'Content-Type': 'application/json', 'Idempotency-Key': requestKey },
+    body: JSON.stringify(data),
+  });
+  await t.test('auth and idempotent intake with independent MySQL transactions', async () => {
+    assert.equal((await create('')).status, 401);
+    const expired = require('jsonwebtoken').sign({ sub: '1', version: 0 },
+      process.env.SESSION_SECRET, { expiresIn: -1 });
+    assert.equal((await create('token=' + expired)).status, 401);
+    assert.equal((await create(staff, body, 'bad')).status, 400);
+    assert.equal((await fetch(origin + '/api/users', { headers: { cookie: staff } })).status, 403);
+    assert.equal((await fetch(origin + '/api/users', { headers: { cookie: owner } })).status, 200);
+    const pair = await Promise.all([create(staff), create(staff)]);
+    assert.deepEqual(pair.map(r => r.status), [201, 201]);
+    assert.equal(pair.filter(r => r.headers.has('Idempotency-Replayed')).length, 1);
+    const first = await pair[0].json();
+    assert.deepEqual(await pair[1].json(), first);
+    assert.deepEqual(await (await create(staff, { device_type: 'PC', ...body })).json(), first);
+    const conflict = await create(staff, { ...body, device_type: 'Phone' });
+    assert.equal(conflict.status, 409);
+    assert.equal((await conflict.json()).reason, 'key_conflict');
+    const [[counts]] = await conn.query('SELECT COUNT(*) n FROM ticket_history WHERE ticket_id=?', [first.id]);
+    assert.equal(counts.n, 1);
+    const other = await create(owner);
+    assert.equal(other.status, 201);
+    assert.notEqual((await other.json()).id, first.id);
+    const rollbackKey = randomUUID();
+    assert.equal((await create(staff, { ...body, photo: 'invalid' }, rollbackKey)).status, 400);
+    assert.equal((await create(staff, body, rollbackKey)).status, 201);
+    const tracking = { code: first.code, phone_last4: '0000' };
+    assert.equal((await post('', tracking)).status, 200);
+    assert.equal((await post('', { ...tracking, phone_last4: '9999' })).status, 404);
+  });
+  if (process.env.RUN_MOBILE_WEB === '1') await t.test('Playwright Flutter Web and React', async () => {
+    const child = require('node:child_process').spawn(process.env.PYTHON || 'python',
+      [resolve(__dirname, '../../mobile/tool/web_qa.py'), origin], { stdio: 'inherit', timeout: 120000 });
+    const [code] = await require('node:events').once(child, 'close');
+    assert.equal(code, 0);
+  });
+  if (process.env.DART_EXE) await t.test('Dart to MySQL to React', async t => {
+    const { stdout } = await require('node:util').promisify(require('node:child_process').execFile)(
+      process.env.DART_EXE, [resolve(__dirname, '../../mobile/tool/intake.dart'), origin, 'detail'], { timeout: 60000 });
+    const created = JSON.parse(stdout);
+    assert.equal(created.id, lostTicket.id);
+    assert.equal(created.code, lostTicket.code);
+    const [[history]] = await conn.execute('SELECT id,photo FROM ticket_history WHERE ticket_id=?', [created.id]);
+    assert.ok(history.photo.length > 100);
+    const image = origin + '/api/tickets/' + created.id + '/photos/' + history.id;
+    assert.equal((await fetch(image)).status, 401);
+    const download = await fetch(image, { headers: { cookie: staff } });
+    assert.equal(download.headers.get('content-type'), 'image/jpeg');
+    assert.deepEqual(Buffer.from(await download.arrayBuffer()), history.photo);
+    const lookup = await post('', { code: created.code, phone_last4: '0000' });
+    assert.equal(lookup.status, 200);
+    const publicData = await lookup.json();
+    assert.equal(publicData.code, created.code);
+    assert.doesNotMatch(JSON.stringify(publicData), /photo|0900000000|data:image/);
+    const request = global.fetch;
+    t.mock.method(global, 'fetch', (url, options) =>
+      request(origin + url, { ...options, headers: { cookie: staff } }));
+    const { listTickets, getTicket } = await import('../../frontend/src/services/ticketService.js');
+    const result = await listTickets({ q: created.code });
+    assert.equal(result.total, 1);
+    assert.equal(result.items[0].id, created.id);
+    assert.equal((await getTicket(created.id)).ticket.code, created.code);
+    await conn.query("UPDATE users SET is_active=0 WHERE username='demo'");
+    await assert.rejects(getTicket(created.id), { status: 401 });
+  });
 });

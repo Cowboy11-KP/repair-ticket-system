@@ -1,5 +1,9 @@
 # RepairDesk · Hướng dẫn thiết kế giao diện
 
+## Flutter · Biểu mẫu nhận máy
+
+Đối chiếu [desk_style.dart](../mobile/lib/desk_style.dart) với bảng màu web bên dưới. Flutter dùng Inter đóng gói, biểu tượng phiếu của web và bản minh họa bàn sửa đã giản lược họa tiết để tương thích SVG. Nhóm Khách hàng và Thiết bị có tiêu đề, icon, đường phân cách và nền trắng. Nút tạo phiếu và nút xác nhận nhãn ở vùng an toàn cuối màn hình. Lỗi nhập hiện tại trường. Nút đọc nhãn và ảnh tình trạng có chức năng riêng. Xem [cách chạy Playwright](../mobile/README.md) cho các chiều rộng 320 và 390 px.
+
 Đọc tài liệu này trước khi sửa UI, kể cả khi bắt đầu phiên mới. Mục tiêu là giúp nhân viên tìm đúng phiếu, nhận biết trạng thái và chọn bước tiếp theo nhanh chóng. Khách cần tra cứu được trên điện thoại. Dùng tiếng Việt có dấu, căn trái nội dung và giữ các con số thẳng hàng.
 
 **Nhận diện chính** gồm thanh điều hướng xanh dầu, nút xanh ngọc, nền sáng hơi xanh hoặc nền tối xanh xám, biểu tượng phiếu có dấu kiểm và chữ Inter. Ưu tiên thông tin nghiệp vụ. Dành minh họa lớn cho đăng nhập và tra cứu. Giữ bảng phiếu gọn, không thêm thẻ trang trí, gradient hay hiệu ứng chuyển động cho từng dòng.

@@ -6,6 +6,14 @@ Dự án cá nhân, được làm để thực hành xây dựng, bảo mật v�
 
 ## Trạng thái
 
+### AI RepairDesk và ứng dụng di động
+
+Giữ React 19/Vite, Express 5 và MySQL 8.4 trong cùng kho mã. Flutter ở `mobile/` có vòng đời build riêng, chỉ gọi REST qua cùng API với web. Web tiếp tục in phiếu và khách vẫn dùng trang tra cứu. Bản thử P2 hỗ trợ nhập tay và đọc ảnh nhãn trên trình duyệt, yêu cầu nhân viên xác nhận trước khi điền vào phiếu. AI tiếp nhận và đồng bộ giá thuộc các giai đoạn sau.
+
+Xem [lộ trình P0–P6](docs/AI_MOBILE_ROADMAP.md), [kiểm kê và hợp đồng API](docs/mobile-audit.md), [quyết định](docs/mobile-adr.md) và [việc đang làm](docs/mobile-tasks.md).
+
+[Chạy Flutter và kiểm thử giao diện bằng Playwright](mobile/README.md). Bản thử web đã kiểm nhận máy, xác nhận nhãn thiết bị, in PDF và tra cứu qua MySQL cô lập. Còn kiểm camera, Android và máy in tại cửa hàng.
+
 RepairDesk chạy bằng Docker Desktop trên Windows và dùng Cloudflare Tunnel để phục vụ qua tên miền. Máy cửa hàng cần có điện, Internet và Docker đang chạy. Xem [tiến độ](docs/progress.md) và [hướng dẫn vận hành](docs/runbook.md).
 
 ## Ảnh giao diện
@@ -76,7 +84,7 @@ Xem [bảng chuyển trạng thái](docs/requirements.md) để xử lý chờ l
 
 ## Cách chạy ở máy cá nhân
 
-Yêu cầu: Node.js (bản LTS), Docker Desktop, Git.
+Yêu cầu Node.js (Dockerfile dùng Node 22), Docker Desktop và Git. Chỉ tạo `.env` nếu chưa có. Từ thư mục gốc, chạy `docker compose config -q` để kiểm tra cấu hình. Dùng môi trường phát triển riêng khi tạo tài khoản thử.
 
 **1. Lấy mã nguồn và tạo file cấu hình**
 
@@ -99,7 +107,7 @@ docker compose up -d db
 docker compose ps        # chờ trạng thái healthy
 ```
 
-Docker Compose nạp `db/schema.sql` rồi `db/upgrade-v16.sql` khi khởi tạo volume trống.
+Docker Compose nạp `db/schema.sql`, `db/upgrade-v16.sql` rồi `db/upgrade-intake.sql` khi khởi tạo volume trống. Với DB đã có, xem [nâng cấp nhận máy di động](docs/runbook.md#nhận-máy-di-động-p1) trước khi dùng Flutter.
 
 **3. Chạy backend**
 
@@ -115,12 +123,14 @@ Kiểm tra: mở `http://localhost:3000/api/health`, kết quả mong đợi là
 **4. Chạy giao diện**
 
 ```bash
-cd frontend
+cd frontend # từ thư mục gốc trong terminal thứ hai
 npm install
 npm run dev
 ```
 
 Mở `http://localhost:5173`. Trang tra cứu của khách ở `/track`.
+
+Sau khi cài phụ thuộc, kiểm tra từ thư mục gốc bằng `node --test backend/test/*.test.js`, `npm --prefix frontend run lint` và `npm --prefix frontend run build`. Xem [điều kiện chạy MySQL riêng](docs/mobile-audit.md) trước khi kết luận nghiệm thu.
 
 ## Chạy toàn bộ bằng Docker Compose
 
@@ -198,6 +208,11 @@ Cách `backup.sh` làm việc:
 | GET | `/api/tickets/:id` | Đã đăng nhập | Chi tiết, lịch sử, các trạng thái được phép chuyển tới |
 | PATCH | `/api/tickets/:id/status` | Đã đăng nhập | Đổi trạng thái |
 | POST | `/api/track` | Công khai, giới hạn tần suất | Khách tra cứu bằng mã phiếu và 4 số cuối |
+| POST | `/api/track/decision` | Công khai, giới hạn tần suất | Phản hồi theo phiên bản và đủ số điện thoại |
+| GET | `/api/tickets/notifications`, `/api/tickets/deadlines` | Đã đăng nhập | Thông báo và lịch hẹn |
+| GET | `/api/tickets/inventory`, `/api/tickets/inventory/moves` | Đã đăng nhập | Kho và lịch sử |
+| POST | `/api/tickets/inventory`, `/api/tickets/:id/terms` | Chủ tiệm | Nhập lô, đặt bảo hành và chi phí |
+| POST | `/api/tickets/:id/parts` | Đã đăng nhập | Xuất hoặc hoàn linh kiện |
 | GET | `/api/users` | Chủ tiệm | Danh sách tài khoản |
 | POST | `/api/users` | Chủ tiệm | Tạo tài khoản nhân viên |
 | PATCH | `/api/users/:id` | Chủ tiệm | Khóa, mở khóa, đặt lại mật khẩu nhân viên |

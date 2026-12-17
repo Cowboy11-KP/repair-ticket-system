@@ -1,5 +1,15 @@
 # RepairDesk · Tiến độ đến 16/12/2026
 
+**P2c web · 17/12/2026** — Đã kiểm tra phóng to ảnh, cảnh báo ký tự dễ nhầm, kết quả trả trễ và bốn mẫu OCR tổng hợp. [Số liệu và giới hạn](mobile-tasks.md).
+
+**P2b web · 17/12/2026** — Đã bổ sung nhận dạng ảnh cục bộ và biểu mẫu theo [hướng dẫn thiết kế](design.md). Xem [kết quả nghiệm thu và phần còn mở](mobile-tasks.md) cùng [ADR 005](mobile-adr.md).
+
+**P1 web và P2a · 17/12/2026** — Đã kiểm tra giao diện nhận máy bằng Playwright, chuyển sang bước xác nhận thông tin nhãn trên web. [Kết quả và giới hạn](mobile-tasks.md) mới hơn các mốc lịch sử bên dưới.
+
+**P1 · 17/12/2026** — Đã xác minh nhận máy từ Dart qua Express và MySQL thử nghiệm đến dịch vụ React, gồm gửi lại sau mất phản hồi. [Theo dõi kiểm thử Android và máy in](mobile-tasks.md).
+
+**Cập nhật 17/12/2026** — [Lộ trình di động](AI_MOBILE_ROADMAP.md) bổ sung cho các mốc lịch sử bên dưới. Xem [đối chiếu v1.7](mobile-audit.md), [ADR](mobile-adr.md) và [tiêu chí hoàn thành](mobile-tasks.md). Các kết quả nghiệm thu cũ chỉ áp dụng cho phiên bản đã kiểm tra.
+
 Ứng dụng v1.3 chạy trên máy Windows của cửa hàng với Docker Desktop. Cloudflare Tunnel là đường truy cập từ Internet. Phương án này tận dụng máy đang có, tránh chi phí thuê máy chủ. Khi máy ngủ, mất điện, mất mạng hoặc Docker dừng, dịch vụ công khai cũng gián đoạn.
 
 ## Trạng thái theo giai đoạn
