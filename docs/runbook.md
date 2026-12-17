@@ -1,5 +1,19 @@
 # Vận hành RepairDesk
 
+## Nhận máy di động P1
+
+Chỉ thử trên môi trường cô lập. DB mới dùng Compose tự nạp SQL. DB v1.6/v1.7 đã tồn tại cần kiểm tra đúng schema repairdesk, sao lưu và thử khôi phục trước khi chạy riêng db/upgrade-intake.sql. Script dùng USE repairdesk, thêm bảng InnoDB intake_requests, không sửa dữ liệu các phiếu. Nếu bảng đã có, đối chiếu cấu trúc vì IF NOT EXISTS không kiểm tra cột. Chưa chạy trên hệ thống cửa hàng.
+
+Thứ tự nâng cấp là DB, API rồi Flutter. Kiểm hai POST cùng khóa bằng suite MySQL trước khi bật nút gửi lại. Client web cũ không gửi khóa vẫn hoạt động. Khi hạ phiên bản, ngừng gửi từ mobile trước khi đổi API và giữ bảng để đối chiếu. Không xóa volume để chạy lại init.
+
+Từ gốc với Docker Linux và Flutter trên PATH, chạy trong PowerShell riêng để kiểm thử. Container MySQL dùng cổng loopback ngẫu nhiên, tự dừng sau test.
+
+```powershell
+$env:DART_EXE = Join-Path (Split-Path (Get-Command flutter.bat).Source) 'cache\dart-sdk\bin\dart.exe'
+$env:RUN_INVENTORY_DB='1'
+node --test backend/test/*.test.js backend/scripts/mobile-contract.cjs
+```
+
 ## Docker Desktop và Cloudflare Tunnel
 
 Chạy Docker Desktop ở chế độ Linux containers, bật tự khởi động khi đăng nhập Windows. Đặt WEB_PORT=127.0.0.1:8080 và dùng NODE_ENV=production khi phục vụ HTTPS. Chỉ dùng một connector cho cấu hình đã chọn.

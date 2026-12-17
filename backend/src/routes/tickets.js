@@ -1,4 +1,5 @@
 const express = require('express');
+const { createHash } = require('node:crypto');
 const pool = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
 const { STATUSES, TRANSITIONS, canTransition } = require('../utils/statusFlow');
@@ -21,6 +22,10 @@ router.use(workshop.router);
 // POST /api/tickets: tao phieu moi
 router.post('/', async (req, res) => {
   const body = req.body || {};
+  const key = req.headers?.['idempotency-key'];
+  if (key !== undefined && !/^[A-Za-z0-9_-]{16,64}$/.test(key)) {
+    return res.status(400).json({ error: 'Idempotency-Key không hợp lệ' });
+  }
   const customerName = cleanString(body.customer_name, 100);
   const deviceType = cleanString(body.device_type, 50);
   const issue = cleanString(body.issue_description, 2000);
@@ -37,6 +42,27 @@ router.post('/', async (req, res) => {
   try {
     await conn.beginTransaction();
 
+    if (key) {
+      // InnoDB serializes competing requests on the same account/key until commit.
+      const hash = createHash('sha256')
+        .update(JSON.stringify(Object.keys(body).sort().map(k => [k, body[k]]))).digest();
+      await conn.execute(
+        `INSERT INTO intake_requests (user_id,request_key,payload_hash) VALUES (?,?,?)
+         ON DUPLICATE KEY UPDATE request_key=request_key`, [req.user.id, key, hash]);
+      const [[saved]] = await conn.execute(
+        `SELECT r.payload_hash, r.ticket_id, t.code FROM intake_requests r
+         LEFT JOIN tickets t ON t.id=r.ticket_id
+         WHERE r.user_id=? AND r.request_key=? FOR UPDATE`, [req.user.id, key]);
+      if (!hash.equals(saved.payload_hash)) {
+        await conn.rollback();
+        return res.status(409).json({ error: 'Khóa đã dùng cho nội dung khác', reason: 'key_conflict' });
+      }
+      if (saved.ticket_id) {
+        await conn.commit();
+        return res.status(201).set('Idempotency-Replayed', 'true')
+          .json({ id: saved.ticket_id, code: saved.code, status: 'received' });
+      }
+    }
     const extra = await workshop.intake(conn, body);
     if (extra.serial_no) {
       const [open] = await conn.execute(
@@ -79,6 +105,10 @@ router.post('/', async (req, res) => {
       [ticketId, req.user.id, workshop.photo(body.photo)]
     );
 
+    if (key) {
+      await conn.execute('UPDATE intake_requests SET ticket_id=? WHERE user_id=? AND request_key=?',
+        [ticketId, req.user.id, key]);
+    }
     await conn.commit();
     res.status(201).json({ id: ticketId, code, status: 'received' });
   } catch (err) {
