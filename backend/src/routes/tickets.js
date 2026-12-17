@@ -14,34 +14,6 @@ const inventory = require('./inventory');
 const { timeline } = require('../utils/customerDecision');
 const notifications = require('../utils/notifications');
 router.use(requireAuth);
-router.get('/track-origin', async (_, res) => {
-  res.set('Cache-Control', 'no-store');
-  const fixed = process.env.PUBLIC_TRACK_ORIGIN;
-  if (fixed) {
-    if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(fixed)) return res.json({ origin: null });
-    return res.json({ origin: fixed });
-  }
-  const lan = process.env.LAN_TRACK_IP;
-  if (require('node:net').isIPv4(lan) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(lan)) {
-    return res.json({ origin: 'http://' + lan + ':8081' });
-  }
-  if (!process.env.QUICK_TUNNEL_METRICS) return res.json({ origin: null });
-  try {
-    const get = path => fetch(process.env.QUICK_TUNNEL_METRICS + path,
-      { signal: AbortSignal.timeout(1500), redirect: 'error' });
-    const [ready, info] = await Promise.all([get('/ready'), get('/quicktunnel')]);
-    const { hostname } = await info.json();
-    if (ready.ok && info.ok && /^[a-z0-9-]+\.trycloudflare\.com$/.test(hostname)) {
-      const origin = 'https://' + hostname;
-      // Connector readiness does not guarantee public DNS or HTTPS routing.
-      const reachable = await fetch(origin + '/track', {
-        method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(3000),
-      }).then(r => r.ok && r.headers.get('x-repairdesk-track') === '1').catch(() => false);
-      return res.json({ origin, reachable });
-    }
-  } catch { /* Tunnel may still be connecting. Local printing stays available. */ }
-  res.json({ origin: null });
-});
 router.get('/notifications', async (req, res) => {
   res.set('Cache-Control', 'no-store').json(await notifications(pool));
 });

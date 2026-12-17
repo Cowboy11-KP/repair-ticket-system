@@ -1,6 +1,6 @@
 # RepairDesk · Tiến độ đến 17/12/2026
 
-**Website · NV12 và QR khách** — Đã thử Docker Compose với MySQL riêng. Backend 11/11, React build và lint đạt. Playwright kiểm tra nhập giá, khôi phục nháp, duyệt báo giá, cọc, tra cứu trên cổng khách và chặn truy cập quản trị. Đã giải mã ảnh QR và kiểm mẫu PDF A5 hai hạng mục vừa một trang trước và sau duyệt. Màn hình 1366 và 390 px không tràn ngang. Chrome trả 401 khi kiểm phiên nhân viên trước đăng nhập. Quick Tunnel cấp tên miền nhưng DNS công khai chưa phân giải, chưa xác nhận truy cập bằng điện thoại thật hoặc máy in. Xem [phương án dự phòng](runbook.md#qr-tra-cứu-khi-demo).
+**Website · Giá dự kiến** — Đã giữ phần báo giá và khôi phục QR theo địa chỉ web hiện tại. Cloudflare chỉ chạy khi bật profile tunnel. Backend 10/10, React build và lint đạt. Playwright với MySQL riêng xác minh khôi phục nháp, chuyển giá dự kiến thành báo giá, ghi cọc, giải mã QR nội bộ và in mẫu hai hạng mục vừa một trang A5 trước và sau duyệt. Chỉ thấy 401 khi kiểm tra phiên trước đăng nhập. Chưa thử máy in vật lý.
 
 **P3c web · 17/12/2026** — Đã cài gói vi-VN cho Chrome QA và chạy Web Speech thật với âm thanh tổng hợp. Không có bản chép lời trong 4 lượt. Nhập tay sau lỗi đạt 4/4. [Cổng P3 chưa đạt](mobile-tasks.md).
 

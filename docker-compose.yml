@@ -55,8 +55,6 @@ services:
       # Ket noi noi bo trong mang Docker, khong di qua mang ngoai
       DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
       SESSION_SECRET: ${SESSION_SECRET}
-      PUBLIC_TRACK_ORIGIN: ${PUBLIC_TRACK_ORIGIN:-}
-      QUICK_TUNNEL_METRICS: http://quick-tunnel:2000
     depends_on:
       estimates-init:
         condition: service_completed_successfully
@@ -87,27 +85,7 @@ services:
       backend:
         condition: service_healthy
 
-  quick-tunnel:
-    image: cloudflare/cloudflared:2026.12.0
-    scale: ${QUICK_TUNNEL:-1}
-    restart: unless-stopped
-    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://web:8081
-    depends_on:
-      web:
-        condition: service_healthy
-
-  # Replay the current URL even when Compose attaches to an existing tunnel.
-  tunnel-url:
-    image: node:22-slim
-    scale: ${QUICK_TUNNEL:-1}
-    depends_on:
-      quick-tunnel:
-        condition: service_started
-    volumes:
-      - ./nginx/tunnel-url.mjs:/tunnel-url.mjs:ro
-    command: ["node", "/tunnel-url.mjs"]
-
-  # Named Cloudflare Tunnel: chi chay khi bat profile "tunnel":
+  # Cloudflare Tunnel: chi chay khi bat profile "tunnel":
   #   docker compose --profile tunnel up -d
   # Trong Cloudflare, tro "Service URL" cua ten mien ve http://web:80 (ten dich vu trong mang Compose).
   cloudflared:

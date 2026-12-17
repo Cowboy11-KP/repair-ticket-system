@@ -209,29 +209,6 @@ test('MySQL inventory, warranty, margins, online decisions and reminders', { ski
     assert.equal((await post('', tracking)).status, 200);
     assert.equal((await post('', { ...tracking, phone_last4: '9999' })).status, 404);
   });
-  await t.test('receipt tracking origin uses authenticated configuration only', async () => {
-    const url = origin + '/api/tickets/track-origin';
-    assert.equal((await fetch(url)).status, 401);
-    const read = async () => (await (await fetch(url, { headers: { cookie: staff } })).json()).origin;
-    const saved = { ...process.env };
-    try {
-      delete process.env.QUICK_TUNNEL_METRICS;
-      delete process.env.PUBLIC_TRACK_ORIGIN;
-      process.env.LAN_TRACK_IP = '8.8.8.8';
-      assert.equal(await read(), null);
-      process.env.LAN_TRACK_IP = '192.168.0.14';
-      assert.equal(await read(), 'http://192.168.0.14:8081');
-      process.env.PUBLIC_TRACK_ORIGIN = 'https://example.org';
-      assert.equal(await read(), 'https://example.org');
-      process.env.PUBLIC_TRACK_ORIGIN = 'https://example.org/path';
-      assert.equal(await read(), null);
-    } finally {
-      for (const k of ['QUICK_TUNNEL_METRICS', 'PUBLIC_TRACK_ORIGIN', 'LAN_TRACK_IP']) {
-        if (saved[k] === undefined) delete process.env[k];
-        else process.env[k] = saved[k];
-      }
-    }
-  });
   await t.test('intake estimate is calculated independently of formal quotes', async () => {
     const estimate = { items: [{ label: 'Pin', qty: 2, price: 300000 }], discount: 50000 };
     const requestKey = randomUUID();
