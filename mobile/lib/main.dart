@@ -11,6 +11,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'desk_style.dart';
 import 'desk_api.dart';
 import 'device_label.dart';
+import 'issue_review.dart';
 
 const statusLabels = {
   'received': 'Đã nhận',
@@ -76,6 +77,28 @@ class _IntakeState extends State<IntakePage> {
   bool checkWeb = false;
   Uint8List? photo;
   DeviceIds? deviceIds;
+  String? originalIssue;
+
+  Future<void> reviewIssue() async {
+    final source = fields[3].text;
+    if (source.trim().isEmpty) {
+      form.currentState?.validate();
+      return;
+    }
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            IssueReview(source: source, original: originalIssue ?? source),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      originalIssue ??= source;
+      fields[3].text = result;
+    });
+  }
+
   int? createdId;
 
   Future<void> action(Future<void> Function() run) async {
@@ -281,6 +304,7 @@ class _IntakeState extends State<IntakePage> {
   }
 
   void clear() {
+    originalIssue = null;
     deviceIds = null;
     photo = null;
     for (final field in fields) {
@@ -602,6 +626,14 @@ class _IntakeState extends State<IntakePage> {
                             ),
                           const SizedBox(height: 14),
                           field(3, 'Mô tả lỗi'),
+                          TextButton.icon(
+                            icon: const Icon(
+                              Icons.fact_check_outlined,
+                              size: 20,
+                            ),
+                            label: const Text('Rà soát mô tả'),
+                            onPressed: locked ? null : reviewIssue,
+                          ),
                           const SizedBox(height: 12),
                           if (photo != null) Image.memory(photo!, height: 120),
                           OutlinedButton.icon(

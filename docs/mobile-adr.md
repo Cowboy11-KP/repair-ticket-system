@@ -1,5 +1,9 @@
 # Quyết định kiến trúc · 17/12/2026
 
+## ADR 006 · Rà soát mô tả thủ công trước khi thử giọng nói
+
+P3a dùng IssueProvider cục bộ. Kết quả gồm mô tả đã định dạng và các trích đoạn gắn với nhóm triệu chứng. Chỉ chấp nhận mô tả đúng phép định dạng, giới hạn 2.000 ký tự và trích đoạn có trong văn bản đầu vào. Không khớp thì giữ nguyên nội dung để nhân viên chỉnh. Hết 3 giây hoặc lỗi thì cho nhập tay. Hủy không thay đổi phiếu. Không lưu trích đoạn hay nhóm vào cơ sở dữ liệu. Phiên bản này chưa hỗ trợ suy luận ngữ cảnh, ghi âm hoặc AI bên ngoài. Việc thêm dịch vụ mạng cần kiểm soát riêng về quyền riêng tư, dữ liệu và hủy tác vụ.
+
 ## ADR 005 · Đọc nhãn tại thiết bị
 
 Tách thao tác đọc chữ khỏi ảnh tình trạng. Dùng Tesseract.js với worker và mô hình đóng gói cùng web, ML Kit trên Android. Chỉ tải bộ đọc web khi chọn ảnh. Giới hạn ảnh đã chọn 8 MiB sau bước co ảnh của trình chọn, kích thước yêu cầu tối đa 2048 px mỗi chiều, 25 giây cho bước đọc và 1024 ký tự đầu vào. Khi quá giới hạn hoặc lỗi, giữ khả năng nhập tay. Dừng đọc vô hiệu hóa kết quả cũ, tác vụ native có thể vẫn chạy đến lúc hoàn thành.

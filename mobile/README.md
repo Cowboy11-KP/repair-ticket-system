@@ -1,5 +1,11 @@
 # RepairDesk · Android thử nghiệm
 
+## Rà soát mô tả tiếng Việt
+
+Sau khi nhập mô tả lỗi, chọn **Rà soát mô tả** để xem các cụm từ khớp với nhóm triệu chứng. Ví dụ, “Máy không lên nguồn; loa rè” gợi ý hai nhóm nguồn và âm thanh. Phần nội dung dự kiến in chỉ chuẩn hóa khoảng trắng và ngắt dòng sau dấu chấm phẩy. Nhân viên có thể chỉnh tay rồi chọn **Dùng mô tả này**, hoặc hủy để quay lại mà không thay đổi biểu mẫu.
+
+Khi mở lại, có thể khôi phục lời gốc trước lần áp dụng đầu tiên. Lời gốc chỉ được giữ tạm trong bộ nhớ của biểu mẫu và bị xóa khi xóa biểu mẫu, tạo phiếu thành công hoặc kết thúc phiên. Chỉ nội dung cuối cùng được dùng làm issue_description. Phần rà soát chạy bằng quy tắc tiếng Việt cục bộ, không gọi AI, không thu âm, không đề xuất thay linh kiện hay báo giá. Có thể bỏ qua và tạo phiếu thủ công.
+
 ## Kiểm tra giao diện trên trình duyệt
 
 Bản Flutter Web dùng chung origin với API và cookie HttpOnly do trình duyệt quản lý. Chỉ dùng môi trường kiểm thử riêng, tránh mở hai tài khoản khác nhau trong cùng hồ sơ trình duyệt. Android tiếp tục dùng API_ORIGIN. Không đưa Flutter vào gói production của React.

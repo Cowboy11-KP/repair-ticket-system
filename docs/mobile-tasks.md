@@ -12,7 +12,11 @@
 - [x] P2c web · Phóng to ảnh đối chiếu, nhắc kiểm tra ký tự dễ nhầm, tách nhiều trường trên một dòng, tự cuộn tới serial. Kiểm hủy khi kết quả đến trễ và bộ ảnh giả lập nhiều hãng.
 - [x] Cổng P2 trên Flutter Web theo mục 5 của roadmap · Playwright chặn tải OCR và kết nối ngoài, nhập nhãn rồi hủy, tạo phiếu thủ công thành công (201). Payload chỉ chứa tên, điện thoại, loại máy và mô tả. Bộ Node 12/12 với MySQL riêng. Cho phép bắt đầu P3 trên web.
 - [ ] Trước pilot Android · Nghiệm thu camera và ML Kit trên Android, mã vạch thật, mẫu nhiều hãng đã ẩn dữ liệu và danh mục cửa hàng được duyệt. Đo thời gian, tỷ lệ sửa tay và lỗi nhận sai.
-- [ ] P3–P6 · Theo các cổng trong [lộ trình gốc](AI_MOBILE_ROADMAP.md).
+- [x] P3a · Rà soát văn bản tiếng Việt bằng quy tắc cục bộ, trích dẫn cụm từ gốc, sửa hoặc hủy, giới hạn thời gian và nhập tay. Xem ADR 006.
+- [ ] P3b · Thử nhập giọng nói tiếng Việt có kiểm soát quyền và dữ liệu. Đo độ trễ và tỷ lệ sửa so với nhập tay trước khi kết luận cổng P3. Chưa bật dịch vụ AI ngoài.
+- [ ] P4–P6 · Theo các cổng trong [lộ trình gốc](AI_MOBILE_ROADMAP.md).
+
+P3a trên Flutter Web ngày 17/12/2026 — build và analyze đạt, Flutter 13/13, Node 12/12 gồm Playwright và MySQL riêng. Kiểm hủy, giữ lời gốc khi mở lại, chỉnh mô tả, chỉ gửi nội dung được chọn, in A5 và tra cứu. Kiểm timeout bằng provider giả. Tệp chính gồm mobile/lib/issue_review.dart, mobile/lib/main.dart, mobile/test/issue_review_test.dart và mobile/tool/web_qa.py. Chưa kiểm trên thiết bị thật.
 
 Xem [hướng dẫn Playwright](../mobile/README.md) và [quy tắc kiểm tra giao diện](../AGENTS.md). Bản chạy web là công cụ nghiệm thu, không triển khai production.
 

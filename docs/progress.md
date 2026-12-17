@@ -1,5 +1,7 @@
 # RepairDesk · Tiến độ đến 16/12/2026
 
+**P3a web · 17/12/2026** — Sau khi xác nhận nhập tay khi không dùng OCR và không lưu mã chưa duyệt, đã bổ sung rà soát mô tả tiếng Việt tại thiết bị. [Kết quả và giới hạn](mobile-tasks.md).
+
 **P2c web · 17/12/2026** — Đã kiểm tra phóng to ảnh, cảnh báo ký tự dễ nhầm, kết quả trả trễ và bốn mẫu OCR tổng hợp. [Số liệu và giới hạn](mobile-tasks.md).
 
 **P2b web · 17/12/2026** — Đã bổ sung nhận dạng ảnh cục bộ và biểu mẫu theo [hướng dẫn thiết kế](design.md). Xem [kết quả nghiệm thu và phần còn mở](mobile-tasks.md) cùng [ADR 005](mobile-adr.md).

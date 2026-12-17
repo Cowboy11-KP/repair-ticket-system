@@ -80,9 +80,37 @@ with sync_playwright() as p:
         enter("Tên khách", "Khách di động")
         enter("Số điện thoại", "0901234567")
         enter("Loại máy", "Laptop")
-        enter("Mô tả lỗi", "Máy không lên nguồn")
+        original = "Máy không lên nguồn; loa rè"
+        enter("Mô tả lỗi", original)
         page.keyboard.press("Tab")
         page.wait_for_timeout(400)
+        review_requests = []
+        def observe_review(request):
+            if request.method != "GET" or not request.url.startswith(origin + "/"):
+                review_requests.append(request.url)
+        page.on("request", observe_review)
+        tap("Rà soát mô tả")
+        view = page.locator("body").aria_snapshot()
+        assert "Nguồn và pin" in view and "Âm thanh" in view and original in view, view[-950:]
+        page.screenshot(path=output / "issue-review.png")
+        tap("Hủy")
+        tap("Rà soát mô tả")
+        # Unfocused Flutter textboxes do not expose their value in the ARIA tree.
+        assert original in page.locator("body").aria_snapshot()
+        edited = "Máy không lên nguồn khi sạc"
+        page.get_by_role("textbox", name=re.compile("Mô tả đã chỉnh")).tap(force=True)
+        page.wait_for_timeout(200)
+        page.keyboard.press("Control+a")
+        page.keyboard.insert_text(edited)
+        tap("Dùng mô tả này")
+        tap("Rà soát mô tả")
+        reviewed = page.locator("body").aria_snapshot()
+        assert original in reviewed and edited in reviewed
+        tap("Khôi phục bản gốc")
+        tap("Hủy")
+        page.remove_listener("request", observe_review)
+        assert not review_requests, review_requests
+        # Assert the actual saved description in the POST body and printed receipt below.
         tap("Đọc nhãn thiết bị")
         # Simulate a late native/worker result only for this cancellation test.
         page.evaluate("""() => {
@@ -223,6 +251,7 @@ with sync_playwright() as p:
             tap("Tạo phiếu")
         assert res.value.status == 201
         body = res.value.request.post_data_json
+        assert body["issue_description"] == edited and "loa rè" not in str(body)
         assert body["serial_no"] == "00QA42" and body["model"] == "Demo X2"
         assert body["brand"] == "Demo" and "ZZ12" not in str(body) and "photo" not in body
         ticket = res.value.json()
@@ -252,6 +281,7 @@ with sync_playwright() as p:
         expect(web.locator(".print-code")).to_have_text(code)
         expect(web.locator(".print-sheet")).to_contain_text("Demo X2")
         expect(web.locator(".print-sheet")).to_contain_text("00QA42")
+        expect(web.locator(".print-sheet")).to_contain_text(edited)
         expect(web.locator(".print-sheet svg")).to_be_visible()
         web.emulate_media(media="print")
         pdf = web.pdf(path=output / "receipt.pdf", prefer_css_page_size=True)
