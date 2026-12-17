@@ -12,6 +12,7 @@ import 'desk_style.dart';
 import 'desk_api.dart';
 import 'device_label.dart';
 import 'issue_review.dart';
+import 'voice.dart';
 
 const statusLabels = {
   'received': 'Đã nhận',
@@ -79,8 +80,23 @@ class _IntakeState extends State<IntakePage> {
   DeviceIds? deviceIds;
   String? originalIssue;
 
-  Future<void> reviewIssue() async {
-    final source = fields[3].text;
+  Future<void> dictate() async {
+    final current = fields[3].text;
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => VoiceDialog(current: current),
+    );
+    if (!mounted || text == null || fields[3].text != current) return;
+    await reviewIssue(text);
+  }
+
+  Future<void> reviewIssue([String? spoken]) async {
+    final source = spoken == null
+        ? fields[3].text
+        : appendVoice(fields[3].text, spoken)!;
+    final original = spoken == null
+        ? originalIssue ?? source
+        : appendVoice(originalIssue ?? fields[3].text, spoken) ?? source;
     if (source.trim().isEmpty) {
       form.currentState?.validate();
       return;
@@ -88,13 +104,12 @@ class _IntakeState extends State<IntakePage> {
     final result = await Navigator.push<String>(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            IssueReview(source: source, original: originalIssue ?? source),
+        builder: (_) => IssueReview(source: source, original: original),
       ),
     );
     if (!mounted || result == null) return;
     setState(() {
-      originalIssue ??= source;
+      originalIssue = original;
       fields[3].text = result;
     });
   }
@@ -626,6 +641,12 @@ class _IntakeState extends State<IntakePage> {
                             ),
                           const SizedBox(height: 14),
                           field(3, 'Mô tả lỗi'),
+                          if (kIsWeb)
+                            TextButton.icon(
+                              icon: const Icon(Icons.mic_none),
+                              label: const Text('Nhập giọng nói'),
+                              onPressed: locked ? null : dictate,
+                            ),
                           TextButton.icon(
                             icon: const Icon(
                               Icons.fact_check_outlined,

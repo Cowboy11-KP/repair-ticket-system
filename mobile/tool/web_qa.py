@@ -56,6 +56,36 @@ with sync_playwright() as p:
         enter("Tên khách", "Khách nhập tay")
         enter("Số điện thoại", "0907654321")
         enter("Loại máy", "PC")
+        page.evaluate("""() => {
+          window.starts = 0;
+          window.mode = 'missing';
+          window.SpeechRecognition = class {
+            processLocally = false;
+            static async available(options) {
+              if (!options.processLocally || options.langs[0] !== 'vi-VN') throw Error();
+              return mode === 'missing' ? 'downloadable' : 'available';
+            }
+            start() {
+              if (this.lang !== 'vi-VN' || !this.processLocally) throw Error();
+              window.starts++;
+              window.voiceSession = this;
+              if (mode === 'deny') this.onerror({error:'not-allowed'});
+            }
+            stop() {
+              const item = Object.assign([{transcript:'Máy không lên nguồn; loa rè'}], {isFinal:true});
+              this.onresult({resultIndex:0, results:[item]});
+            }
+            abort() { this.aborted = true; }
+          };
+        }""")
+        tap("Nhập giọng nói")
+        tap("Bắt đầu nói")
+        assert "Thiếu hỗ trợ" in page.locator("body").aria_snapshot()
+        assert page.evaluate("starts") == 0
+        page.evaluate("mode = 'deny'")
+        tap("Bắt đầu nói")
+        assert "Chưa có quyền" in page.locator("body").aria_snapshot()
+        tap("Hủy")
         enter("Mô tả lỗi", "Không lên hình")
         tap("Đọc nhãn thiết bị")
         enter("Nội dung nhãn", "MODEL: CANCELLED; SN: TEMP123")
@@ -81,20 +111,31 @@ with sync_playwright() as p:
         enter("Số điện thoại", "0901234567")
         enter("Loại máy", "Laptop")
         original = "Máy không lên nguồn; loa rè"
-        enter("Mô tả lỗi", original)
-        page.keyboard.press("Tab")
-        page.wait_for_timeout(400)
         review_requests = []
         def observe_review(request):
             if request.method != "GET" or not request.url.startswith(origin + "/"):
                 review_requests.append(request.url)
         page.on("request", observe_review)
-        tap("Rà soát mô tả")
+        page.evaluate("mode = 'listen'")
+        tap("Nhập giọng nói")
+        assert page.evaluate("starts") == 1
+        page.screenshot(path=output / "voice.png")
+        tap("Bắt đầu nói")
+        tap("Hủy")
+        assert page.evaluate("voiceSession.aborted")
+        page.evaluate("voiceSession.stop()")  # Late result after abort.
+        tap("Nhập giọng nói")
+        tap("Bắt đầu nói")
+        tap("Dừng")
+        page.wait_for_timeout(500)
         view = page.locator("body").aria_snapshot()
         assert "Nguồn và pin" in view and "Âm thanh" in view and original in view, view[-950:]
         page.screenshot(path=output / "issue-review.png")
         tap("Hủy")
-        tap("Rà soát mô tả")
+        tap("Nhập giọng nói")
+        tap("Bắt đầu nói")
+        tap("Dừng")
+        page.wait_for_timeout(500)
         # Unfocused Flutter textboxes do not expose their value in the ARIA tree.
         assert original in page.locator("body").aria_snapshot()
         edited = "Máy không lên nguồn khi sạc"

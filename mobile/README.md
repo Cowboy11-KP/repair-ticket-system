@@ -1,5 +1,9 @@
 # RepairDesk · Android thử nghiệm
 
+## Nhập giọng nói trên Flutter Web
+
+Dùng HTTPS hoặc localhost. Trong biểu mẫu nhận máy, chọn **Nhập giọng nói** rồi **Bắt đầu nói**. Cấp quyền micro nếu muốn, nói một câu rồi chọn **Dừng**. Kiểm tra lời gốc, sửa và chọn **Dùng mô tả này**. Hủy để giữ nguyên mô tả trước đó. Nếu trình duyệt thiếu nhận dạng cục bộ vi-VN hoặc quyền micro, nhập tay. Chưa bật chức năng này trong ứng dụng Android.
+
 ## Rà soát mô tả tiếng Việt
 
 Sau khi nhập mô tả lỗi, chọn **Rà soát mô tả** để xem các cụm từ khớp với nhóm triệu chứng. Ví dụ, “Máy không lên nguồn; loa rè” gợi ý hai nhóm nguồn và âm thanh. Phần nội dung dự kiến in chỉ chuẩn hóa khoảng trắng và ngắt dòng sau dấu chấm phẩy. Nhân viên có thể chỉnh tay rồi chọn **Dùng mô tả này**, hoặc hủy để quay lại mà không thay đổi biểu mẫu.

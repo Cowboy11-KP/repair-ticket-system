@@ -1,5 +1,9 @@
 # Quyết định kiến trúc · 17/12/2026
 
+## ADR 007 · Giọng nói trên Flutter Web
+
+Chỉ gọi Web Speech sau thao tác Bắt đầu nói. Yêu cầu processLocally và gói vi-VN đã có sẵn. Nếu thiếu, giữ nhập tay, không tải gói hoặc chuyển sang nhận dạng từ xa. Hủy khi ẩn trang hoặc hết 25 giây. Bỏ kết quả đến sau khi hủy. Chỉ nhận kết quả cuối, nối vào bản nháp và dùng lại màn hình duyệt P3a. Chỉ mô tả được duyệt đi vào API. Không thêm cột dữ liệu, quyền Android hay dịch vụ âm thanh. Khả năng dùng thực tế phụ thuộc trình duyệt và gói tiếng Việt.
+
 ## ADR 006 · Rà soát mô tả thủ công trước khi thử giọng nói
 
 P3a dùng IssueProvider cục bộ. Kết quả gồm mô tả đã định dạng và các trích đoạn gắn với nhóm triệu chứng. Chỉ chấp nhận mô tả đúng phép định dạng, giới hạn 2.000 ký tự và trích đoạn có trong văn bản đầu vào. Không khớp thì giữ nguyên nội dung để nhân viên chỉnh. Hết 3 giây hoặc lỗi thì cho nhập tay. Hủy không thay đổi phiếu. Không lưu trích đoạn hay nhóm vào cơ sở dữ liệu. Phiên bản này chưa hỗ trợ suy luận ngữ cảnh, ghi âm hoặc AI bên ngoài. Việc thêm dịch vụ mạng cần kiểm soát riêng về quyền riêng tư, dữ liệu và hủy tác vụ.
